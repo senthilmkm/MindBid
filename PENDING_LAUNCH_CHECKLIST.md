@@ -24,56 +24,30 @@ This document tracks the remaining **pre-submission polish items (Section B)** a
 
 ## Section C — External Portal & Account Setup (Phase 5 Launch)
 
-### C1. App Store Connect — Create App & `$9.99` Lifetime Pass IAP
-1. Sign in to [App Store Connect](https://appstoreconnect.apple.com) → **My Apps → New App**:
-   - **Platform:** iOS
-   - **Name:** `MindBid`
-   - **Primary Language:** English (U.S.)
-   - **Bundle ID:** `com.mindbid.app`
-   - **SKU:** `mindbid-ios-001`
-2. Go to **Monetization → In-App Purchases → + Create**:
-   - **Type:** **Non-Consumable** (one-time purchase, never renews)
-   - **Reference Name:** `MindBid Lifetime Pass`
-   - **Product ID:** `mindbid_lifetime_pass` *(must match `src/services/purchases.ts`)*
-   - **Price:** `$9.99` (USD Tier)
-   - **Display Name:** `MindBid Lifetime Pass`
-   - **Description:** `Unlock unlimited Ranked 1v1 online matches and all 6 custom board themes forever. One-time purchase, zero ads.`
-   - Upload a screenshot of the Paywall screen for App Review.
-3. In **Apple Developer Portal → Certificates, Identifiers & Profiles → Identifiers → `com.mindbid.app`**:
-   - Enable **Sign in with Apple** capability.
-   - Enable **Push Notifications** capability.
-   - Enable **In-App Purchase** capability.
+### C1. App Store Connect — Create App & `$9.99` Lifetime Pass IAP — ✅ DONE
+- Registered explicit Bundle ID `com.mindbid.app` with **In-App Purchase**, **Push Notifications**, and **Sign In with Apple** capabilities.
+- Created **MindBid** in App Store Connect with GitHub Pages Marketing, Support, and Privacy Policy URLs.
+- Created Non-Consumable IAP `mindbid_lifetime_pass` (`$9.99`) and reusing team-wide App Store Connect In-App Purchase `.p8` Key.
 
-### C2. RevenueCat Setup & Live API Key
-1. Sign in to [RevenueCat](https://app.revenuecat.com) → create project **MindBid**.
-2. Add **iOS App Store** app (`com.mindbid.app`) and upload your App Store Connect **In-App Purchase Key (`.p8`)** + **App-Specific Shared Secret**.
-3. Create:
-   - **Product:** `mindbid_lifetime_pass`
-   - **Entitlement:** `lifetime` *(must match `LIFETIME_ENTITLEMENT_ID` in `src/services/purchases.ts`)*
-   - **Offering:** `default` containing package `$rc_lifetime` → `mindbid_lifetime_pass`.
-4. Copy the **Apple Public API Key** (`appl_...`) into:
-   - Local `.env`: `EXPO_PUBLIC_REVENUECAT_IOS_KEY=appl_...`
-   - Expo EAS Secrets: `eas secret:create --name EXPO_PUBLIC_REVENUECAT_IOS_KEY --value appl_...`
-5. Configure **RevenueCat Webhook** pointing to your deployed Supabase Edge Function:
-   - URL: `https://<YOUR_PROJECT_REF>.supabase.co/functions/v1/revenuecat-webhook`
-   - Authorization Header: `Bearer <YOUR_REVENUECAT_WEBHOOK_SECRET>`
+### C2. RevenueCat Setup & Live API Key — ✅ DONE
+- Created **MindBid** project on RevenueCat connected to `com.mindbid.app` with App Store Connect In-App Purchase `.p8` key.
+- Configured Product `mindbid_lifetime_pass` → Entitlement `lifetime` → Default Offering `$rc_lifetime`.
+- Configured Supabase Webhook pointing to `revenuecat-webhook` Edge Function.
+- Saved `EXPO_PUBLIC_REVENUECAT_IOS_KEY` in local gitignored `.env` (also add to Expo EAS Environment Variables before cloud build).
 
-### C3. Host Privacy Policy & Terms of Service (`https://`)
-- Host `docs/privacy.html` and `docs/terms.html` on a free static HTTPS host (GitHub Pages, Cloudflare Pages, or Vercel), e.g.:
-  - `https://<your-domain>/privacy.html`
-  - `https://<your-domain>/terms.html`
-- Enter the Privacy Policy URL in **App Store Connect → App Privacy** and wire both URLs into the app (Section B1).
+### C3. Host Privacy Policy & Terms of Service (`https://`) — ✅ DONE
+- Published `docs/` via GitHub Pages on `https://github.com/senthilmkm/MindBid`:
+  - Marketing: `https://senthilmkm.github.io/MindBid/`
+  - Support: `https://senthilmkm.github.io/MindBid/support.html`
+  - Privacy Policy: `https://senthilmkm.github.io/MindBid/privacy.html`
+  - Terms of Use: `https://senthilmkm.github.io/MindBid/terms.html`
 
-### C4. Supabase Production Configuration & Edge Functions
-1. **Enable Sign in with Apple** in Supabase Dashboard → **Authentication → Providers**:
-   - Turn ON **Apple** and add `com.mindbid.app` under Authorized Client IDs.
-2. **Deploy Edge Functions** (via Supabase CLI or Dashboard):
-   - `supabase/functions/revenuecat-webhook/index.ts`
-   - `supabase/functions/send-turn-push/index.ts`
-3. **Set Edge Function Secrets** in Supabase Dashboard → Edge Functions → Secrets:
-   - `REVENUECAT_WEBHOOK_SECRET=<your-shared-secret>`
-   - `SUPABASE_SERVICE_ROLE_KEY=<from Project Settings → API>`
-4. *(Optional)* Add a Database Webhook on `public.matches` (`UPDATE` events for `friend_async` matches) pointing to `send-turn-push` so 24-hour Take-Turns players receive push notifications when their friend locks a bid.
+### C4. Supabase Production Configuration & Edge Functions — ✅ DONE
+1. **Sign in with Apple:** Enabled in Supabase Auth Providers with Authorized Client ID `com.mindbid.app`.
+2. **Edge Functions Deployed & Verified Live (6/6 checks passed):**
+   - `revenuecat-webhook` (JWT verify OFF; protected by fail-closed `Authorization: Bearer <REVENUECAT_WEBHOOK_SECRET>`)
+   - `send-turn-push` (JWT verify ON + `SUPABASE_SERVICE_ROLE_KEY` check; supports Supabase DB Webhooks for 24h Take-Turns push alerts)
+3. **Secrets Configured:** `REVENUECAT_WEBHOOK_SECRET` set in Supabase Edge Function Secrets (`SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` auto-injected).
 
 ### C5. Build, TestFlight & App Store Submission (From Windows)
 1. Install EAS CLI & log in:
