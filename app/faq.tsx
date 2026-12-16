@@ -95,6 +95,13 @@ const FAQ_ITEMS: readonly FaqItem[] = [
       'Open the Friends tab, pick Play Live (10s per round) or Take Turns (24h per round), and tap Create Invite Room. Share the 4-letter code or invite link—the match begins the moment your friend joins. When the game ends, tap Rematch for an instant 1-tap rematch with the same friend—no new room code needed. Friend Rooms are free forever.',
   },
   {
+    id: 'dare',
+    icon: 'flame-outline',
+    question: 'What is "Dare a Friend (Same Board)"?',
+    answer:
+      'After winning any Practice, Daily Duel, or Ranked AI match, tap "Dare a Friend (Same Board)" on the Match Over screen to share a short MB- dare link and code. Your friend plays the exact same 5×5 square order, Mystery Square, and opponent to see if they can win with even more Energy left than you!',
+  },
+  {
     id: 'daily',
     icon: 'trophy-outline',
     question: 'How does Daily Duel work?',

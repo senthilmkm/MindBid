@@ -6,3 +6,4 @@ export * from './botAI';
 export * from './entitlements';
 export * from './history';
 export * from './sanitize';
+export * from './challenge';

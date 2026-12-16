@@ -23,6 +23,8 @@ import { runAfterModalDismiss } from '../../src/components/safeNavigation';
 import { useResponsiveLayout } from '../../src/components/useResponsiveLayout';
 import {
   countTiles,
+  evaluateBoardChallenge,
+  formatChallengeShareText,
   formatShareCard,
   getDailyDateKey,
   getLocalDateKey,
@@ -59,6 +61,7 @@ export default function MatchArenaScreen() {
   const roomCode = useMatchStore((s) => s.roomCode);
   const waitingForFriend = useMatchStore((s) => s.waitingForFriend);
   const rematchMatchId = useMatchStore((s) => s.rematchMatchId);
+  const activeChallenge = useMatchStore((s) => s.activeChallenge);
   const mySlot = useMatchStore((s) => s.mySlot);
   const myName = useMatchStore((s) => s.myName);
   const opponentName = useMatchStore((s) => s.opponentName);
@@ -339,6 +342,31 @@ export default function MatchArenaScreen() {
     }
   };
 
+  const handleDareFriend = async () => {
+    if (sharingRef.current || navLockRef.current) return;
+    sharingRef.current = true;
+    setSharing(true);
+    try {
+      const award = getMatchAwardTitle(engine, mySlot);
+      const text = formatChallengeShareText(
+        {
+          seed: engine.seed,
+          personality: botPersonality,
+          targetEnergy: myEnergy,
+          targetRounds: Math.max(1, engine.history.length),
+          challengerName: profile.username,
+        },
+        award ? `${award.emoji} ${award.label}` : null
+      );
+      await Share.share({ message: text });
+    } catch {
+      // User dismissed or share unavailable
+    } finally {
+      sharingRef.current = false;
+      if (mountedRef.current) setSharing(false);
+    }
+  };
+
   const navigateHomeSafe = () => {
     if (navLockRef.current || sharingRef.current) return;
     navLockRef.current = true;
@@ -437,7 +465,9 @@ export default function MatchArenaScreen() {
       myName: profile.username,
       opponentName,
       opponentElo,
-      personality: botPersonality,
+      personality: activeChallenge ? activeChallenge.personality : botPersonality,
+      seed: activeChallenge ? activeChallenge.seed : undefined,
+      challenge: activeChallenge,
     });
   };
 
@@ -455,6 +485,15 @@ export default function MatchArenaScreen() {
   const iWon = engine.winnerSlot === mySlot;
   const isDraw = engine.winnerSlot === null;
   const matchAward = matchEnded ? getMatchAwardTitle(engine, mySlot) : null;
+  const challengeVerdict =
+    matchEnded && activeChallenge
+      ? evaluateBoardChallenge(activeChallenge, {
+          won: iWon,
+          myEnergyLeft: myEnergy,
+          roundsPlayed: Math.max(1, engine.history.length),
+        })
+      : null;
+  const canDareFriend = iWon && !isOnline && mode !== 'tutorial';
   const showReactionBar = !waitingForFriend && isOnline && engine.status === 'active';
   const matchPointThreat =
     !waitingForFriend && engine.status === 'active'
@@ -675,6 +714,26 @@ export default function MatchArenaScreen() {
             compact={layout.isCompact}
             theme={theme}
           />
+        )}
+
+        {/* Live Board Dare Target Banner (only shown during a friend's Board Dare) */}
+        {activeChallenge && engine.status === 'active' && !waitingForFriend && (
+          <View
+            style={[
+              styles.dareTargetBar,
+              { backgroundColor: 'rgba(245,158,11,0.14)', borderColor: theme.activeBid },
+            ]}
+          >
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.82}
+              style={[styles.dareTargetText, { color: theme.activeBid }]}
+            >
+              🎯 DARE: Beat {activeChallenge.challengerName} — Win with{' '}
+              {activeChallenge.targetEnergy}⚡+ left!
+            </Text>
+          </View>
         )}
 
         {/* Reaction Toast / Board Tap Hint / Active Round Cue / Post-Game Review Cue */}
@@ -1150,6 +1209,38 @@ export default function MatchArenaScreen() {
                     : 'Exact tie on squares and Energy!'}
             </Text>
 
+            {challengeVerdict && (
+              <View
+                style={[
+                  styles.awardCard,
+                  {
+                    backgroundColor: challengeVerdict.beatChallenger
+                      ? 'rgba(34,197,94,0.14)'
+                      : 'rgba(245,158,11,0.12)',
+                    borderColor: challengeVerdict.beatChallenger
+                      ? theme.success
+                      : theme.activeBid,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.awardLabel,
+                    {
+                      color: challengeVerdict.beatChallenger
+                        ? theme.success
+                        : theme.activeBid,
+                    },
+                  ]}
+                >
+                  {challengeVerdict.headline}
+                </Text>
+                <Text style={[styles.awardSub, { color: theme.text }]}>
+                  {challengeVerdict.detail}
+                </Text>
+              </View>
+            )}
+
             {matchAward && (
               <View
                 style={[
@@ -1279,6 +1370,29 @@ export default function MatchArenaScreen() {
                 </Text>
               </Pressable>
             </View>
+
+            {canDareFriend && (
+              <Pressable
+                accessibilityRole="button"
+                disabled={sharing}
+                onPress={() => void handleDareFriend()}
+                style={({ pressed }) => [
+                  styles.dareFriendBtn,
+                  {
+                    backgroundColor: 'rgba(245,158,11,0.15)',
+                    borderColor: theme.activeBid,
+                    opacity: sharing ? 0.5 : pressed ? 0.78 : 1,
+                  },
+                ]}
+              >
+                <Ionicons name="flame" size={16} color={theme.activeBid} />
+                <Text style={[styles.reviewBoardBtnText, { color: theme.activeBid }]}>
+                  {activeChallenge
+                    ? 'Counter-Dare Friend (Same Board)'
+                    : 'Dare a Friend (Same Board)'}
+                </Text>
+              </Pressable>
+            )}
 
             <Pressable
               accessibilityRole="button"
@@ -1547,6 +1661,24 @@ const styles = StyleSheet.create({
   },
   awardLabel: { fontSize: 12, fontWeight: '900', letterSpacing: 0.7 },
   awardSub: { fontSize: 12, fontWeight: '600', textAlign: 'center' },
+  dareTargetBar: {
+    borderRadius: 10,
+    borderWidth: 1.5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    alignItems: 'center',
+  },
+  dareTargetText: { fontSize: 12, fontWeight: '900', textAlign: 'center' },
+  dareFriendBtn: {
+    width: '100%',
+    minHeight: 46,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
   bluffBox: {
     width: '100%',
     borderRadius: 12,

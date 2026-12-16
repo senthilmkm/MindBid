@@ -16,6 +16,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { TactileButton } from '../../src/components/GameVisuals';
 import { useResponsiveLayout } from '../../src/components/useResponsiveLayout';
+import { decodeBoardChallenge, PERSONALITY_DISPLAY_NAME } from '../../src/engine';
 import { createFriendRoom, joinFriendRoom } from '../../src/services/supabase';
 import { useAppStore } from '../../src/store/useAppStore';
 import { useMatchStore } from '../../src/store/useMatchStore';
@@ -28,9 +29,12 @@ export default function FriendsTabScreen() {
   const activeOnlineMatches = useAppStore((s) => s.activeOnlineMatches);
   const refreshActiveMatches = useAppStore((s) => s.refreshActiveMatches);
   const loadOnlineMatch = useMatchStore((s) => s.loadOnlineMatch);
+  const startLocalMatch = useMatchStore((s) => s.startLocalMatch);
 
   const [mode, setMode] = useState<'friend_live' | 'friend_async'>('friend_live');
   const [joinCode, setJoinCode] = useState('');
+  const [dareExpanded, setDareExpanded] = useState(false);
+  const [dareInput, setDareInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [resumingId, setResumingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -73,6 +77,28 @@ export default function FriendsTabScreen() {
     } finally {
       if (mountedRef.current) setBusy(false);
     }
+  };
+
+  const handleLaunchBoardDare = () => {
+    if (busyRef.current) return;
+    Keyboard.dismiss();
+    const challenge = decodeBoardChallenge(dareInput);
+    if (!challenge) {
+      setError('Paste a valid Board Dare code (starts with MB-) or your friend’s full dare text.');
+      return;
+    }
+    setError(null);
+    setDareInput('');
+    startLocalMatch({
+      mode: 'practice',
+      myName: profile.username,
+      opponentName: PERSONALITY_DISPLAY_NAME[challenge.personality],
+      opponentElo: profile.elo,
+      personality: challenge.personality,
+      seed: challenge.seed,
+      challenge,
+    });
+    router.push(`/match/challenge-${challenge.seed}`);
   };
 
   const handleJoin = async () => {
@@ -407,6 +433,93 @@ export default function FriendsTabScreen() {
               </Text>
             </Pressable>
           </View>
+
+          {/* Board Dare Code (Collapsed by Default so 4-Letter Room Codes Stay 100% Clear) */}
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: theme.surface, borderColor: theme.border },
+            ]}
+          >
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                setError(null);
+                setDareExpanded((v) => !v);
+              }}
+              style={({ pressed }) => [
+                styles.dareToggleRow,
+                { opacity: pressed ? 0.75 : 1 },
+              ]}
+            >
+              <View style={styles.cardHeaderRow}>
+                <View
+                  style={[
+                    styles.cardIconWrap,
+                    { backgroundColor: theme.surfaceElevated, borderColor: theme.activeBid },
+                  ]}
+                >
+                  <Ionicons name="flame" size={18} color={theme.activeBid} />
+                </View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={[styles.cardTitle, { color: theme.text }]}>
+                    Accept a Board Dare
+                  </Text>
+                  <Text style={[styles.cardSub, { color: theme.textMuted }]}>
+                    Paste a friend’s MB- dare code to beat their exact 5×5 board.
+                  </Text>
+                </View>
+                <Ionicons
+                  name={dareExpanded ? 'chevron-up' : 'chevron-down'}
+                  size={18}
+                  color={theme.textMuted}
+                />
+              </View>
+            </Pressable>
+
+            {dareExpanded && (
+              <>
+                <TextInput
+                  value={dareInput}
+                  onChangeText={(t) => {
+                    setError(null);
+                    setDareInput(t);
+                  }}
+                  placeholder="Paste MB-... code or dare message"
+                  placeholderTextColor={theme.textMuted}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  returnKeyType="go"
+                  onSubmitEditing={handleLaunchBoardDare}
+                  style={[
+                    styles.dareInput,
+                    {
+                      backgroundColor: theme.bg,
+                      borderColor: dareInput.trim().length > 0 ? theme.activeBid : theme.border,
+                      color: theme.text,
+                    },
+                  ]}
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={handleLaunchBoardDare}
+                  style={({ pressed }) => [
+                    styles.secondaryBtn,
+                    {
+                      backgroundColor: 'rgba(245,158,11,0.14)',
+                      borderColor: theme.activeBid,
+                      opacity: pressed ? 0.78 : 1,
+                    },
+                  ]}
+                >
+                  <Ionicons name="flame" size={17} color={theme.activeBid} />
+                  <Text style={[styles.secondaryText, { color: theme.activeBid }]}>
+                    Play Friend’s Board Dare
+                  </Text>
+                </Pressable>
+              </>
+            )}
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -512,4 +625,14 @@ const styles = StyleSheet.create({
     gap: 7,
   },
   secondaryText: { fontSize: 14, fontWeight: '900' },
+  dareToggleRow: { minHeight: 44, justifyContent: 'center' },
+  dareInput: {
+    minHeight: 48,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    fontSize: 14,
+    fontWeight: '700',
+  },
 });

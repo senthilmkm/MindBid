@@ -1,6 +1,7 @@
 import { RealtimeChannel } from '@supabase/supabase-js';
 import { create } from 'zustand';
 import {
+  BoardChallenge,
   BotPersonality,
   clampBid,
   classifyRoundTag,
@@ -50,6 +51,7 @@ interface MatchStoreState {
   roomCode: string | null;
   waitingForFriend: boolean;
   rematchMatchId: string | null;
+  activeChallenge: BoardChallenge | null;
 
   mySlot: PlayerSlot;
   myName: string;
@@ -77,6 +79,7 @@ interface MatchStoreState {
     opponentElo?: number;
     personality?: BotPersonality;
     seed?: number;
+    challenge?: BoardChallenge | null;
   }) => void;
 
   loadOnlineMatch: (matchId: string, myUserId: string, myName: string) => Promise<void>;
@@ -266,6 +269,7 @@ export const useMatchStore = create<MatchStoreState>((set, get) => ({
   roomCode: null,
   waitingForFriend: false,
   rematchMatchId: null,
+  activeChallenge: null,
   mySlot: 1,
   myName: 'You',
   opponentName: 'Rival',
@@ -289,6 +293,7 @@ export const useMatchStore = create<MatchStoreState>((set, get) => ({
     opponentElo = 1000,
     personality = 'bluffer',
     seed,
+    challenge = null,
   }) => {
     clearTimersAndChannel();
 
@@ -321,6 +326,7 @@ export const useMatchStore = create<MatchStoreState>((set, get) => ({
       roomCode: null,
       waitingForFriend: false,
       rematchMatchId: null,
+      activeChallenge: challenge,
       mySlot: 1,
       myName,
       opponentName: botLabel,
@@ -376,6 +382,7 @@ export const useMatchStore = create<MatchStoreState>((set, get) => ({
       roomCode: row.room_code,
       waitingForFriend: row.status === 'waiting',
       rematchMatchId: row.rematch_match_id ?? null,
+      activeChallenge: null,
       mySlot,
       myName,
       opponentName,
@@ -675,6 +682,11 @@ export const useMatchStore = create<MatchStoreState>((set, get) => ({
 
   cleanup: () => {
     clearTimersAndChannel();
-    set({ revealQueue: null, errorMessage: null, rematchMatchId: null });
+    set({
+      revealQueue: null,
+      errorMessage: null,
+      rematchMatchId: null,
+      activeChallenge: null,
+    });
   },
 }));
