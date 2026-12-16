@@ -8,15 +8,9 @@ This document tracks the remaining **pre-submission polish items (Section B)** a
 
 ## Section B — In-App & Build Prep (Coding / Assets Pending)
 
-### B1. Add In-App Privacy Policy & Terms of Service Links
-- **Why:** Apple App Store Review Guidelines **3.1.2** (In-App Purchases) and **5.1.1** (Privacy / Sign in with Apple) require tappable **Privacy Policy** and **Terms of Use** links inside the app (both on the Paywall and in Profile/Settings).
-- **Files already written:**
-  - `docs/privacy.html`
-  - `docs/terms.html`
-- **Pending code change:**
-  - Once hosted at public `https://` URLs (see C3), add clickable **Privacy Policy** and **Terms of Use** `Linking.openURL(...)` links to:
-    - `app/paywall.tsx` (in the footer below `Restore Purchases`)
-    - `app/(tabs)/profile.tsx` (above `Delete Account Permanently`)
+### B1. Add In-App Privacy Policy & Terms of Service Links — ✅ DONE
+- Wired clickable **Privacy Policy**, **Terms of Use**, and **Support** links (`https://senthilmkm.github.io/MindBid/...`) via centralized `LEGAL_URLS` in `src/engine/constants.ts` into both `app/paywall.tsx` and `app/(tabs)/profile.tsx`.
+- Enable GitHub Pages (`Settings → Pages → Branch: main → Folder: /docs`) on `https://github.com/senthilmkm/MindBid` so those URLs serve live over HTTPS.
 
 ### B2. Custom 1024×1024 App Icon (`assets/icon.png`) — ✅ DONE
 - Generated and installed full-bleed `1024 × 1024 px` opaque 24-bit RGB PNG (`assets/icon.png`, zero alpha channel, no rounded corners) plus matching `assets/splash-icon.png`, `assets/favicon.png`, `assets/android-icon-foreground.png`, and `docs/icon.png`.

@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -20,6 +21,7 @@ import {
   canUseTheme,
   FREE_DAILY_ONLINE_LIMIT,
   getRankProgress,
+  LEGAL_URLS,
 } from '../../src/engine';
 import { useAppStore } from '../../src/store/useAppStore';
 import { THEME_LIST, ThemeId } from '../../src/theme/themes';
@@ -675,6 +677,41 @@ export default function ProfileTabScreen() {
             <Ionicons name="chevron-forward" size={16} color={theme.textMuted} />
           </Pressable>
 
+          <View style={styles.legalLinksRow}>
+            <Pressable
+              accessibilityRole="link"
+              hitSlop={8}
+              onPress={() => void Linking.openURL(LEGAL_URLS.privacy).catch(() => {})}
+              style={({ pressed }) => [styles.legalLinkBtn, { opacity: pressed ? 0.65 : 1 }]}
+            >
+              <Text style={[styles.legalLinkText, { color: theme.textMuted }]}>
+                Privacy Policy
+              </Text>
+            </Pressable>
+            <Text style={[styles.legalDot, { color: theme.textMuted }]}>·</Text>
+            <Pressable
+              accessibilityRole="link"
+              hitSlop={8}
+              onPress={() => void Linking.openURL(LEGAL_URLS.terms).catch(() => {})}
+              style={({ pressed }) => [styles.legalLinkBtn, { opacity: pressed ? 0.65 : 1 }]}
+            >
+              <Text style={[styles.legalLinkText, { color: theme.textMuted }]}>
+                Terms of Use
+              </Text>
+            </Pressable>
+            <Text style={[styles.legalDot, { color: theme.textMuted }]}>·</Text>
+            <Pressable
+              accessibilityRole="link"
+              hitSlop={8}
+              onPress={() => void Linking.openURL(LEGAL_URLS.support).catch(() => {})}
+              style={({ pressed }) => [styles.legalLinkBtn, { opacity: pressed ? 0.65 : 1 }]}
+            >
+              <Text style={[styles.legalLinkText, { color: theme.textMuted }]}>
+                Support
+              </Text>
+            </Pressable>
+          </View>
+
           <Pressable
             accessibilityRole="button"
             disabled={busyAction !== null}
@@ -861,4 +898,23 @@ const styles = StyleSheet.create({
     opacity: 0.6,
     marginTop: 4,
   },
+  legalLinksRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  legalLinkBtn: {
+    minHeight: 44,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  legalLinkText: {
+    fontSize: 12,
+    fontWeight: '700',
+    textDecorationLine: 'underline',
+  },
+  legalDot: { fontSize: 12, fontWeight: '800', opacity: 0.6 },
 });

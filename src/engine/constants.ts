@@ -8,6 +8,13 @@ export const FREE_DAILY_ONLINE_LIMIT = 3;
 export const MATCHMAKING_TIMEOUT_SECONDS = 10;
 export const BAIT_THRESHOLD = 18;
 
+export const LEGAL_URLS = {
+  marketing: 'https://senthilmkm.github.io/MindBid/',
+  support: 'https://senthilmkm.github.io/MindBid/support.html',
+  privacy: 'https://senthilmkm.github.io/MindBid/privacy.html',
+  terms: 'https://senthilmkm.github.io/MindBid/terms.html',
+} as const;
+
 /** 0 = empty, 1 = player1, 2 = player2, 3 = tie-locked */
 export type CellOwner = 0 | 1 | 2 | 3;
 export type PlayerSlot = 1 | 2;

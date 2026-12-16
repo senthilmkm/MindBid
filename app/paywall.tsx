@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,7 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MiniBoardEmblem, TactileButton } from '../src/components/GameVisuals';
 import { runAfterModalDismiss } from '../src/components/safeNavigation';
 import { useResponsiveLayout } from '../src/components/useResponsiveLayout';
-import { FREE_DAILY_ONLINE_LIMIT } from '../src/engine';
+import { FREE_DAILY_ONLINE_LIMIT, LEGAL_URLS } from '../src/engine';
 import { useAppStore } from '../src/store/useAppStore';
 
 export default function PaywallScreen() {
@@ -234,6 +235,30 @@ export default function PaywallScreen() {
         <Text style={[styles.legal, { color: theme.textMuted }]}>
           One-time purchase billed by Apple — never renews. Practice, Daily Duel, and Friend Rooms stay free forever with zero ads.
         </Text>
+
+        <View style={styles.legalLinksRow}>
+          <Pressable
+            accessibilityRole="link"
+            hitSlop={8}
+            onPress={() => void Linking.openURL(LEGAL_URLS.privacy).catch(() => {})}
+            style={({ pressed }) => [styles.legalLinkBtn, { opacity: pressed ? 0.65 : 1 }]}
+          >
+            <Text style={[styles.legalLinkText, { color: theme.textMuted }]}>
+              Privacy Policy
+            </Text>
+          </Pressable>
+          <Text style={[styles.legalDot, { color: theme.textMuted }]}>·</Text>
+          <Pressable
+            accessibilityRole="link"
+            hitSlop={8}
+            onPress={() => void Linking.openURL(LEGAL_URLS.terms).catch(() => {})}
+            style={({ pressed }) => [styles.legalLinkBtn, { opacity: pressed ? 0.65 : 1 }]}
+          >
+            <Text style={[styles.legalLinkText, { color: theme.textMuted }]}>
+              Terms of Use
+            </Text>
+          </Pressable>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -285,4 +310,23 @@ const styles = StyleSheet.create({
   },
   restoreText: { fontSize: 14, fontWeight: '700' },
   legal: { fontSize: 11, textAlign: 'center', lineHeight: 16, opacity: 0.75 },
+  legalLinksRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    marginTop: -6,
+  },
+  legalLinkBtn: {
+    minHeight: 44,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  legalLinkText: {
+    fontSize: 12,
+    fontWeight: '700',
+    textDecorationLine: 'underline',
+  },
+  legalDot: { fontSize: 12, fontWeight: '800', opacity: 0.6 },
 });
