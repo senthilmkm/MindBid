@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MindBid — 5×5 Blind-Bid Strategy Duel for iOS</title>
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <meta name="description" content="Outthink. Outbluff. Connect 4. MindBid is the fast 2-minute 5×5 blind-bidding strategy game for iOS. Zero ads. One-time Lifetime Pass." />
+  <style>
+    :root {
+      --bg: #0B0F19;
+      --surface: #131B2E;
+      --surface-hi: #1A2540;
+      --border: #243252;
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+      --cyan: #38BDF8;
+      --rose: #FB7185;
+      --amber: #F59E0B;
+      --purple: #A855F7;
+      --green: #22C55E;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 50% -10%, #19294A 0%, var(--bg) 52%);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    a { color: var(--cyan); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: 1020px; margin: 0 auto; padding: 0 20px; }
+    header {
+      padding: 22px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      border-bottom: 1px solid rgba(36, 50, 82, 0.7);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      font-size: 21px;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.3);
+      display: block;
+    }
+    nav { display: flex; gap: 20px; font-size: 14px; font-weight: 700; }
+    nav a { color: var(--muted); }
+    nav a.active, nav a:hover { color: var(--text); text-decoration: none; }
+
+    /* Hero */
+    .hero {
+      padding: 64px 0 56px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 44px;
+      align-items: center;
+    }
+    @media (max-width: 800px) {
+      .hero { grid-template-columns: 1fr; padding: 42px 0 36px; text-align: center; }
+      .hero-pills, .hero-cta { justify-content: center; }
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--amber);
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      padding: 6px 13px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+    }
+    h1 {
+      font-size: clamp(36px, 5.5vw, 54px);
+      line-height: 1.07;
+      margin: 0 0 16px;
+      letter-spacing: -0.03em;
+    }
+    .grad {
+      background: linear-gradient(90deg, var(--cyan), #7DD3FC 45%, var(--amber));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .subtitle {
+      font-size: 18px;
+      color: var(--muted);
+      margin: 0 0 26px;
+      max-width: 520px;
+    }
+    @media (max-width: 800px) { .subtitle { margin-left: auto; margin-right: auto; } }
+    .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--cyan);
+      color: #0B0F19;
+      font-weight: 900;
+      font-size: 16px;
+      padding: 14px 24px;
+      border-radius: 14px;
+      border-bottom: 4px solid #0284C7;
+    }
+    .btn-primary:hover { text-decoration: none; filter: brightness(1.06); }
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 800;
+      font-size: 15px;
+      padding: 14px 22px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+    }
+    .btn-secondary:hover { text-decoration: none; border-color: var(--cyan); }
+    .hero-pills { display: flex; flex-wrap: wrap; gap: 10px; font-size: 13px; font-weight: 700; color: var(--muted); }
+    .pill {
+      background: rgba(19, 27, 46, 0.9);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    /* Interactive-looking 5x5 tactical board preview */
+    .board-showcase {
+      background: linear-gradient(160deg, #162038, #0E1526);
+      border: 1.5px solid var(--border);
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 40px rgba(56, 189, 248, 0.08);
+      max-width: 360px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    .hud-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .hud-you { color: var(--cyan); }
+    .hud-round {
+      color: var(--amber);
+      background: rgba(245, 158, 11, 0.14);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      letter-spacing: 0.05em;
+    }
+    .hud-opp { color: var(--rose); }
+    .grid-5x5 {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+      background: #0B0F19;
+      padding: 10px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+    }
+    .cell {
+      aspect-ratio: 1;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 13px;
+      background: #141D31;
+      border: 1.5px solid #22304F;
+      color: #64748B;
+    }
+    .cell.p1 { background: var(--cyan); border-color: var(--cyan); color: #0B0F19; font-size: 16px; }
+    .cell.p1.win { border: 2.5px solid var(--amber); box-shadow: 0 0 14px rgba(56, 189, 248, 0.55); }
+    .cell.p2 { background: var(--rose); border-color: var(--rose); color: #0B0F19; font-size: 15px; }
+    .cell.tie { background: #1E293B; color: #94A3B8; }
+    .cell.bid {
+      border: 2.5px solid var(--amber);
+      color: var(--amber);
+      background: rgba(245, 158, 11, 0.12);
+      font-size: 11px;
+      animation: pulse 1.6s ease-in-out infinite;
+    }
+    .cell.mystery {
+      border: 2px solid var(--purple);
+      color: var(--purple);
+      background: rgba(168, 85, 247, 0.14);
+      font-size: 16px;
+    }
+    .cell.next { border: 2px dashed #64748B; color: #94A3B8; font-size: 9px; }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 rgba(245, 158, 11, 0.4); }
+      50% { transform: scale(1.05); box-shadow: 0 0 14px rgba(245, 158, 11, 0.55); }
+    }
+    .board-caption {
+      margin-top: 12px;
+      font-size: 12.5px;
+      color: var(--muted);
+      text-align: center;
+      font-weight: 600;
+    }
+
+    /* Sections */
+    section { padding: 44px 0; }
+    h2.sec-title {
+      font-size: 28px;
+      margin: 0 0 8px;
+      letter-spacing: -0.02em;
+    }
+    p.sec-sub { color: var(--muted); margin: 0 0 26px; font-size: 16px; }
+    .cards-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+    }
+    .step-num {
+      display: inline-flex;
+      width: 32px;
+      height: 32px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      font-weight: 900;
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+    .card h3 { margin: 0 0 6px; font-size: 18px; }
+    .card p { margin: 0; color: var(--muted); font-size: 14.5px; }
+
+    /* Pricing banner */
+    .pricing-box {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.14), rgba(168, 85, 247, 0.12));
+      border: 1.5px solid rgba(56, 189, 248, 0.35);
+      border-radius: 22px;
+      padding: 32px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 24px;
+    }
+    .pricing-box h2 { margin: 0 0 8px; font-size: 26px; }
+    .pricing-box p { margin: 0; color: var(--muted); max-width: 560px; font-size: 15px; }
+    .price-tag {
+      background: #0B0F19;
+      border: 1.5px solid var(--amber);
+      border-radius: 16px;
+      padding: 18px 24px;
+      text-align: center;
+      min-width: 210px;
+    }
+    .price-tag .amt { font-size: 34px; font-weight: 900; color: var(--amber); line-height: 1.1; }
+    .price-tag .label { font-size: 12px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 4px; }
+
+    footer {
+      padding: 28px 0 48px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 18px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="brand" href="index.html">
+        <img class="brand-icon" src="icon.png" alt="MindBid app icon" width="34" height="34" />
+        <span>MindBid</span>
+      </a>
+      <nav>
+        <a href="index.html" class="active">Home</a>
+        <a href="#how-to-play">How to Play</a>
+        <a href="#features">Features</a>
+        <a href="support.html">Support</a>
+        <a href="privacy.html">Privacy</a>
+      </nav>
+    </header>
+
+    <div class="hero">
+      <div>
+        <div class="eyebrow">⚡ 2-Minute Strategy Mind Game · iOS</div>
+        <h1>Outthink. Outbluff. <span class="grad">Connect 4.</span></h1>
+        <p class="subtitle">
+          Both players start with <strong>100⚡ Energy</strong> and secretly bid for glowing squares on a 5×5 board.
+          Spend big to claim territory—or bid <strong>0⚡</strong> to bait your rival into burning their budget.
+        </p>
+        <div class="hero-cta">
+          <a class="btn-primary" href="#how-to-play">⚡ See How It Works</a>
+          <a class="btn-secondary" href="support.html">Support &amp; Contact</a>
+        </div>
+        <div class="hero-pills">
+          <span class="pill">🚫 100% Ad-Free</span>
+          <span class="pill">🧠 2-Minute Matches</span>
+          <span class="pill">👥 Free Friend Rooms</span>
+          <span class="pill">💎 No Subscriptions</span>
+        </div>
+      </div>
+
+      <div class="board-showcase" aria-label="MindBid 5x5 tactical board preview">
+        <div class="hud-bar">
+          <span class="hud-you">● YOU · 62⚡</span>
+          <span class="hud-round">MATCH POINT</span>
+          <span class="hud-opp">44⚡ · RIVAL ▲</span>
+        </div>
+        <div class="grid-5x5">
+          <div class="cell"></div>
+          <div class="cell p2">▲</div>
+          <div class="cell"></div>
+          <div class="cell"></div>
+          <div class="cell"></div>
+
+          <div class="cell"></div>
+          <div class="cell p1 win">●</div>
+          <div class="cell p2">▲</div>
+          <div class="cell mystery">?</div>
+          <div class="cell"></div>
+
+          <div class="cell p2">▲</div>
+          <div class="cell"></div>
+          <div class="cell p1 win">●</div>
+          <div class="cell bid">BID</div>
+          <div class="cell"></div>
+
+          <div class="cell"></div>
+          <div class="cell tie">✕</div>
+          <div class="cell next">NEXT</div>
+          <div class="cell p1 win">●</div>
+          <div class="cell p2">▲</div>
+
+          <div class="cell"></div>
+          <div class="cell"></div>
+          <div class="cell"></div>
+          <div class="cell"></div>
+          <div class="cell p1 win">●</div>
+        </div>
+        <div class="board-caption">
+          Both players spend what they bid—even the loser. Exact ties lock the square forever (✕).
+        </div>
+      </div>
+    </div>
+
+    <section id="how-to-play">
+      <h2 class="sec-title">Learn in 10 Seconds. Master Forever.</h2>
+      <p class="sec-sub">No confusing decks, no timers locking you out—just pure reading your opponent.</p>
+      <div class="cards-3">
+        <div class="card">
+          <div class="step-num" style="background: rgba(56,189,248,0.16); color: var(--cyan);">1</div>
+          <h3>Pick a Secret Bid</h3>
+          <p>Each round highlights one square on the 5×5 grid. Both players secretly lock any bid from <strong>0⚡</strong> up to their remaining Energy.</p>
+        </div>
+        <div class="card">
+          <div class="step-num" style="background: rgba(245,158,11,0.16); color: var(--amber);">2</div>
+          <h3>Bluff &amp; Bait</h3>
+          <p>Higher bid wins the square—but <strong>both players spend what they bid</strong>. Bid 0⚡ on a tempting square to make your rival waste 30⚡!</p>
+        </div>
+        <div class="card">
+          <div class="step-num" style="background: rgba(34,197,94,0.16); color: var(--green);">3</div>
+          <h3>Connect 4 to Win</h3>
+          <p>First to connect 4 squares horizontally, vertically, or diagonally wins instantly. Watch for the glowing <strong>? Mystery square</strong> that can flip any match!</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <h2 class="sec-title">Built for Real Mind-Game Thrills</h2>
+      <p class="sec-sub">Play live against rivals, challenge friends, or sharpen your bluffs offline.</p>
+      <div class="cards-3">
+        <div class="card">
+          <h3>❓ The Mystery Square</h3>
+          <p>Every match hides one glowing <strong>?</strong> square containing a +25⚡ Energy Jackpot, Full Bid Refund, or instant adjacent Double Claim.</p>
+        </div>
+        <div class="card">
+          <h3>👥 Free Friend Rooms + 1-Tap Rematch</h3>
+          <p>Create a 4-letter Private Room in <strong>Play Live (10s)</strong> or <strong>Take Turns (24h)</strong> mode. Hit Rematch at the end—no new code needed.</p>
+        </div>
+        <div class="card">
+          <h3>🏆 Daily Mind Duel</h3>
+          <p>One shared global 5×5 board every day against the Daily Master. Compare your win and Energy left on the daily leaderboard.</p>
+        </div>
+        <div class="card">
+          <h3>⚡ Match-Point Alerts &amp; Bid Replay</h3>
+          <p>Instant board alerts when a square threatens 4-in-a-row, plus <strong>View Board &amp; Bids</strong> after every game to inspect every bluff round-by-round.</p>
+        </div>
+        <div class="card">
+          <h3>🤖 Smart Offline Practice AI</h3>
+          <p>Train anytime without Wi-Fi against 3 distinct personalities—Steady, Bluffer, and Shark—with zero impact on your skill Rating.</p>
+        </div>
+        <div class="card">
+          <h3>🎨 6 Custom Board Themes</h3>
+          <p>Play in crisp dark Midnight, Chalk Light, Neon Arcade, Velvet Gold, Emerald Felt, or Royal Obsidian.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="pricing-box">
+        <div>
+          <h2>Play Free Forever. Upgrade Once.</h2>
+          <p>
+            MindBid is <strong>100% ad-free</strong>. Free players get 3 Online Ranked 1v1 matches every day plus unlimited Practice vs. AI, Daily Duel, and Private Friend Rooms.
+            Upgrade once with the Lifetime Pass for unlimited Ranked 1v1 and all 6 board themes—no recurring fees ever.
+          </p>
+        </div>
+        <div class="price-tag">
+          <div class="amt">$9.99</div>
+          <div class="label">One-Time Lifetime Pass</div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>© 2026 MindBid · Built for iOS</span>
+      <div class="footer-links">
+        <a href="support.html">Support</a>
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="terms.html">Terms of Use</a>
+        <a href="mailto:senthil930@gmail.com">senthil930@gmail.com</a>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

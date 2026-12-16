@@ -1,0 +1,257 @@
+import React, { useEffect, useRef } from 'react';
+import { Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+
+const USE_NATIVE_DRIVER = Platform.OS !== 'web';
+import { PlayerSlot, RoundResult } from '../engine';
+import { AppTheme } from '../theme/themes';
+import { useResponsiveLayout } from './useResponsiveLayout';
+
+interface RevealOverlayProps {
+  result: RoundResult | null;
+  mySlot: PlayerSlot;
+  opponentName: string;
+  onDismiss: () => void;
+  theme: AppTheme;
+}
+
+export function RevealOverlay({
+  result,
+  mySlot,
+  opponentName,
+  onDismiss,
+  theme,
+}: RevealOverlayProps) {
+  const flipAnim = useRef(new Animated.Value(0)).current;
+  const dismissedRef = useRef(false);
+  const onDismissRef = useRef(onDismiss);
+  onDismissRef.current = onDismiss;
+  const layout = useResponsiveLayout();
+
+  const dismissOnce = () => {
+    if (dismissedRef.current) return;
+    dismissedRef.current = true;
+    onDismissRef.current();
+  };
+
+  useEffect(() => {
+    if (!result) return;
+    dismissedRef.current = false;
+    flipAnim.setValue(0);
+    const anim = Animated.spring(flipAnim, {
+      toValue: 1,
+      friction: 6,
+      tension: 120,
+      useNativeDriver: USE_NATIVE_DRIVER,
+    });
+    anim.start();
+
+    const timer = setTimeout(() => {
+      if (!dismissedRef.current) {
+        dismissedRef.current = true;
+        onDismissRef.current();
+      }
+    }, 1450);
+    return () => {
+      clearTimeout(timer);
+      anim.stop();
+    };
+  }, [result, flipAnim]);
+
+  if (!result) return null;
+
+  const myBid = mySlot === 1 ? result.p1Bid : result.p2Bid;
+  const oppBid = mySlot === 1 ? result.p2Bid : result.p1Bid;
+  const iWon = result.winner === mySlot;
+  const isTie = result.winner === 3;
+
+  let badgeLabel = iWon ? 'SQUARE WON!' : isTie ? 'EXACT TIE ✕' : 'OUTBID';
+  let badgeColor = iWon ? theme.success : isTie ? theme.textMuted : theme.p2;
+
+  if (result.tag === 'BAITED') {
+    const iBaitedThem = myBid === 0 && oppBid > 0;
+    badgeLabel = iBaitedThem
+      ? `🔥 BAITED! ${opponentName} burned ${oppBid}⚡`
+      : `💀 OUCH! BAITED FOR ${myBid}⚡`;
+    badgeColor = iBaitedThem ? theme.activeBid : theme.danger;
+  } else if (result.tag === 'SURGE') {
+    if (result.mysteryReward === 'bid_refund') {
+      badgeLabel = iWon ? '❓ MYSTERY: BID REFUNDED!' : '❓ RIVAL GOT BID REFUND!';
+    } else if (result.mysteryReward === 'double_claim') {
+      badgeLabel = iWon ? '❓ MYSTERY: DOUBLE CLAIM!' : '❓ RIVAL GOT DOUBLE CLAIM!';
+    } else {
+      badgeLabel = iWon ? '❓ MYSTERY: +25⚡ JACKPOT!' : '❓ RIVAL WON +25⚡ JACKPOT!';
+    }
+    badgeColor = theme.surge;
+  } else if (result.tag === 'BY_ONE') {
+    badgeLabel = iWon ? '⚡ CLUTCH! WON BY 1!' : '💔 HEARTBREAKER — LOST BY 1!';
+    badgeColor = iWon ? theme.success : theme.warning;
+  } else if (result.tag === 'SNIPE') {
+    badgeLabel = iWon ? '🎯 CHEAP SNIPE!' : '🎯 RIVAL SNIPED IT!';
+    badgeColor = iWon ? theme.p1 : theme.p2;
+  } else if (result.tag === 'CLASH') {
+    badgeLabel = `✕ CLASH! BOTH BID ${myBid}⚡`;
+    badgeColor = theme.warning;
+  }
+
+  const scale = flipAnim.interpolate({
+    inputRange: [0, 0.5, 1],
+    outputRange: [0.82, 1.04, 1],
+  });
+
+  const subNote = isTie
+    ? 'Exact tie — square locked forever'
+    : result.surgeWon
+      ? result.mysteryReward === 'bid_refund'
+        ? 'Winner kept the square & got their full bid back!'
+        : result.mysteryReward === 'double_claim' && result.bonusTileCoord
+          ? `Bonus adjacent square ${result.bonusTileCoord} claimed!`
+          : '+25⚡ Energy added to winner!'
+      : `Round ${result.round} · Square ${result.coord}`;
+
+  return (
+    <Pressable onPress={dismissOnce} style={styles.backdrop}>
+      <Animated.View
+        style={[
+          styles.card,
+          {
+            maxWidth: Math.min(330, layout.modalMaxWidth),
+            backgroundColor: theme.surfaceElevated,
+            borderColor: badgeColor,
+            transform: [{ scale }],
+            opacity: flipAnim,
+          },
+        ]}
+      >
+        <Text
+          numberOfLines={2}
+          adjustsFontSizeToFit
+          minimumFontScale={0.85}
+          style={[styles.badge, { color: badgeColor }]}
+        >
+          {badgeLabel}
+        </Text>
+        <Text style={[styles.coord, { color: theme.textMuted }]}>{subNote}</Text>
+
+        <View style={styles.cardsRow}>
+          <View
+            style={[
+              styles.bidCard,
+              {
+                backgroundColor: theme.bg,
+                borderColor: iWon ? theme.p1 : theme.border,
+                borderWidth: iWon ? 2 : 1,
+              },
+            ]}
+          >
+            <Text style={[styles.cardLabel, { color: theme.p1 }]}>YOU</Text>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+              style={[styles.cardValue, { color: theme.text }]}
+            >
+              {myBid}⚡
+            </Text>
+          </View>
+
+          <Text style={[styles.vs, { color: theme.textMuted }]}>VS</Text>
+
+          <View
+            style={[
+              styles.bidCard,
+              {
+                backgroundColor: theme.bg,
+                borderColor: !iWon && !isTie ? theme.p2 : theme.border,
+                borderWidth: !iWon && !isTie ? 2 : 1,
+              },
+            ]}
+          >
+            <Text style={[styles.cardLabel, { color: theme.p2 }]} numberOfLines={1}>
+              {opponentName.toUpperCase()}
+            </Text>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+              style={[styles.cardValue, { color: theme.text }]}
+            >
+              {oppBid}⚡
+            </Text>
+          </View>
+        </View>
+        <Text style={[styles.tapHint, { color: theme.textMuted }]}>
+          Tap anywhere to continue
+        </Text>
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    zIndex: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0,0,0,0.48)',
+    padding: 20,
+  },
+  card: {
+    width: '100%',
+    maxWidth: 310,
+    borderRadius: 18,
+    borderWidth: 2,
+    padding: 18,
+    alignItems: 'center',
+    gap: 8,
+  },
+  badge: {
+    fontSize: 15,
+    fontWeight: '900',
+    textAlign: 'center',
+    letterSpacing: 0.4,
+  },
+  coord: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  cardsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginTop: 6,
+    width: '100%',
+  },
+  bidCard: {
+    flex: 1,
+    borderRadius: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 8,
+    alignItems: 'center',
+    gap: 4,
+  },
+  cardLabel: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+  },
+  cardValue: {
+    fontSize: 26,
+    fontWeight: '900',
+    fontVariant: ['tabular-nums'],
+  },
+  vs: {
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  tapHint: {
+    fontSize: 11,
+    fontWeight: '600',
+    opacity: 0.7,
+    marginTop: 2,
+  },
+});

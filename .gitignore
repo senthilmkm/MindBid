@@ -31,7 +31,12 @@ yarn-error.*
 *.pem
 
 # local env files
+.env
 .env*.local
+
+# test coverage & temp exports
+coverage/
+_verify_*/
 
 # typescript
 *.tsbuildinfo

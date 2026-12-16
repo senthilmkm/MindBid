@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MindBid — Support &amp; Help</title>
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <meta name="description" content="Official support, FAQ, purchase restore, and contact help for MindBid on iOS." />
+  <style>
+    :root {
+      --bg: #0B0F19;
+      --surface: #131B2E;
+      --surface-hi: #1A2540;
+      --border: #243252;
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+      --cyan: #38BDF8;
+      --rose: #FB7185;
+      --amber: #F59E0B;
+      --green: #22C55E;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top center, #142038 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    a { color: var(--cyan); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    header {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 24px 20px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      font-size: 20px;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(56, 189, 248, 0.28);
+      display: block;
+    }
+    nav { display: flex; gap: 18px; font-size: 14px; font-weight: 700; }
+    nav a { color: var(--muted); }
+    nav a.active, nav a:hover { color: var(--text); text-decoration: none; }
+    main { max-width: 860px; margin: 0 auto; padding: 36px 20px 64px; }
+    .hero-tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    h1 { font-size: 36px; line-height: 1.15; margin: 0 0 10px; letter-spacing: -0.02em; }
+    .lead { color: var(--muted); font-size: 17px; margin: 0 0 28px; max-width: 640px; }
+    .contact-card {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.12), rgba(245, 158, 11, 0.08));
+      border: 1.5px solid rgba(56, 189, 248, 0.35);
+      border-radius: 18px;
+      padding: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 36px;
+    }
+    .contact-card h2 { margin: 0 0 4px; font-size: 20px; }
+    .contact-card p { margin: 0; color: var(--muted); font-size: 14px; }
+    .email-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--cyan);
+      color: #0B0F19;
+      font-weight: 900;
+      font-size: 15px;
+      padding: 12px 20px;
+      border-radius: 12px;
+      border-bottom: 3px solid #0284C7;
+      white-space: nowrap;
+    }
+    .email-btn:hover { text-decoration: none; filter: brightness(1.06); }
+    h2.section-title { font-size: 22px; margin: 32px 0 14px; letter-spacing: -0.01em; }
+    .faq-grid { display: grid; gap: 12px; }
+    details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+    details[open] { border-color: rgba(56, 189, 248, 0.45); background: var(--surface-hi); }
+    summary {
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 15px;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: "+"; color: var(--cyan); font-size: 20px; font-weight: 800; line-height: 1; }
+    details[open] summary::after { content: "−"; }
+    details p { margin: 12px 0 0; color: var(--muted); font-size: 14.5px; }
+    .help-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      margin-top: 28px;
+    }
+    .help-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .help-card h3 { margin: 0 0 6px; font-size: 16px; color: var(--text); }
+    .help-card p { margin: 0; font-size: 13.5px; color: var(--muted); }
+    footer {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 24px 20px 44px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .footer-links { display: flex; gap: 16px; }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html">
+      <img class="brand-icon" src="icon.png" alt="MindBid app icon" width="32" height="32" />
+      <span>MindBid</span>
+    </a>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="support.html" class="active">Support</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="terms.html">Terms</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="hero-tag">Official Player Support</div>
+    <h1>How can we help?</h1>
+    <p class="lead">
+      Having trouble with a match, Lifetime Pass restore, Private Friend Room, or account backup?
+      Reach out directly by email and we will reply as quickly as possible.
+    </p>
+
+    <div class="contact-card">
+      <div>
+        <h2>Email MindBid Support</h2>
+        <p>Direct developer support · Usually responds within 24 hours</p>
+      </div>
+      <a class="email-btn" href="mailto:senthil930@gmail.com?subject=MindBid%20iOS%20Support">
+        ✉ senthil930@gmail.com
+      </a>
+    </div>
+
+    <h2 class="section-title">Quick Answers</h2>
+    <div class="faq-grid">
+      <details open>
+        <summary>How do I restore my MindBid Lifetime Pass on a new iPhone?</summary>
+        <p>
+          Make sure you are signed into the same Apple ID that purchased the MindBid Lifetime Pass,
+          open <strong>MindBid → Profile → Restore Purchases</strong> (or tap <strong>Restore Purchases</strong> on the Lifetime Pass screen). Your unlimited Ranked 1v1 access and all 6 board themes will unlock immediately at no extra cost.
+        </p>
+      </details>
+
+      <details>
+        <summary>Is MindBid Lifetime Pass a subscription?</summary>
+        <p>
+          No! MindBid Lifetime Pass is a <strong>one-time purchase</strong>—never a monthly or yearly subscription, and MindBid is 100% ad-free for all players.
+        </p>
+      </details>
+
+      <details>
+        <summary>How do I save my rating and progress across devices?</summary>
+        <p>
+          Go to <strong>Profile → Sign in with Apple</strong>. This securely links your display name, skill rating, win history, and Lifetime Pass status to your Apple account.
+        </p>
+      </details>
+
+      <details>
+        <summary>How do Private Friend Rooms and 1-Tap Rematch work?</summary>
+        <p>
+          Open the <strong>Friends</strong> tab, pick <strong>Play Live (10s)</strong> or <strong>Take Turns (24h)</strong>, and tap <strong>Create Invite Room</strong>. Share the 4-letter room code with your friend. Once the match ends, tap <strong>Rematch</strong> on the Match Over screen to play again immediately—no new room code needed. Private Friend Rooms are free forever.
+        </p>
+      </details>
+
+      <details>
+        <summary>How do I permanently delete my MindBid account and data?</summary>
+        <p>
+          Open <strong>Profile</strong>, scroll to the bottom, and tap <strong>Delete Account Permanently</strong>. This immediately deletes your profile, skill rating, and Daily Duel leaderboard entries from our servers. You can also request deletion anytime by emailing <a href="mailto:senthil930@gmail.com?subject=MindBid%20Account%20Deletion%20Request">senthil930@gmail.com</a>.
+        </p>
+      </details>
+
+      <details>
+        <summary>How do refunds work for Apple In-App Purchases?</summary>
+        <p>
+          All purchases are securely billed and managed by Apple. To request a refund, visit <a href="https://reportaproblem.apple.com" target="_blank" rel="noopener noreferrer">reportaproblem.apple.com</a> with your Apple ID.
+        </p>
+      </details>
+    </div>
+
+    <div class="help-cards">
+      <div class="help-card">
+        <h3>Report a Bug</h3>
+        <p>Include your iPhone model, iOS version, and what happened in the match when emailing <a href="mailto:senthil930@gmail.com">senthil930@gmail.com</a>.</p>
+      </div>
+      <div class="help-card">
+        <h3>Feature Ideas</h3>
+        <p>Have a great board theme or game mode idea? We read every email personally and build MindBid with our players.</p>
+      </div>
+      <div class="help-card">
+        <h3>Safe &amp; Fair Play</h3>
+        <p>Zero ads, zero real-money wagering, and zero free-text chat—built for pure head-to-head strategy for ages 14+.</p>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <span>© 2026 MindBid. All rights reserved.</span>
+    <div class="footer-links">
+      <a href="index.html">Home</a>
+      <a href="privacy.html">Privacy Policy</a>
+      <a href="terms.html">Terms of Use</a>
+      <a href="mailto:senthil930@gmail.com">senthil930@gmail.com</a>
+    </div>
+  </footer>
+</body>
+</html>
