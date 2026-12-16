@@ -4,7 +4,7 @@ import React, { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useResponsiveLayout } from '../src/components/useResponsiveLayout';
-import { FREE_DAILY_ONLINE_LIMIT } from '../src/engine';
+import { FREE_DAILY_ONLINE_LIMIT, getRankProgress } from '../src/engine';
 import { useAppStore } from '../src/store/useAppStore';
 
 interface FaqItem {
@@ -23,6 +23,18 @@ const WIN_PATTERNS: readonly {
   { title: 'Down (Column)', example: 'C1–C4', cells: [2, 7, 12, 17] },
   { title: 'Diagonal (\\)', example: 'A1–D4', cells: [0, 6, 12, 18] },
   { title: 'Diagonal (/)', example: 'E2–B5', cells: [9, 13, 17, 21] },
+];
+
+const RANK_TIER_ROWS: readonly {
+  name: string;
+  range: string;
+  color: string;
+}[] = [
+  { name: 'Bronze', range: '< 1000', color: '#D97706' },
+  { name: 'Silver', range: '1000+', color: '#94A3B8' },
+  { name: 'Gold', range: '1200+', color: '#FBBF24' },
+  { name: 'Platinum', range: '1400+', color: '#38BDF8' },
+  { name: 'Master', range: '1600+', color: '#F59E0B' },
 ];
 
 const FAQ_ITEMS: readonly FaqItem[] = [
@@ -92,9 +104,9 @@ const FAQ_ITEMS: readonly FaqItem[] = [
   {
     id: 'ranks',
     icon: 'shield-checkmark-outline',
-    question: 'How do Rating, Ranks, and Win Streaks work?',
+    question: 'How do I increase my Rating, Ranks & Win Streaks?',
     answer:
-      'Playing Online Ranked 1v1 updates your skill Rating across 5 tiers: Bronze (<1000), Silver (1000+), Gold (1200+), Platinum (1400+), and Master (1600+). Practice vs. AI is unranked and never hurts your Rating. Winning games in a row builds your live Win Streak (draws preserve your streak; losses reset it while saving your all-time Best Streak).',
+      'Only Online Ranked 1v1 ("Play Online Now") changes your Rating. Practice vs. AI, Daily Duel, and Private Friend Rooms are unranked so you can play freely without risking your Rating. Winning against someone near your Rating earns roughly +14 to +18 Rating (even more if they are rated higher than you). Winning games in a row also builds your live Win Streak (draws keep it; losses reset it while saving your Best Streak).',
   },
   {
     id: 'lifetime',
@@ -107,6 +119,8 @@ const FAQ_ITEMS: readonly FaqItem[] = [
 export default function FaqScreen() {
   const router = useRouter();
   const theme = useAppStore((s) => s.getTheme());
+  const profileElo = useAppStore((s) => s.profile.elo);
+  const rankProgress = getRankProgress(profileElo);
   const layout = useResponsiveLayout();
   const navLockRef = useRef(false);
   const [openId, setOpenId] = useState<string>('goal');
@@ -289,6 +303,81 @@ export default function FaqScreen() {
                       </View>
                     </View>
                   )}
+                  {item.id === 'ranks' && (
+                    <View style={styles.winGuideWrap}>
+                      <View
+                        style={[
+                          styles.liveRankBanner,
+                          { backgroundColor: theme.bg, borderColor: rankProgress.tier.color },
+                        ]}
+                      >
+                        <Text style={[styles.liveRankText, { color: theme.text }]}>
+                          Your Rating:{' '}
+                          <Text style={{ fontWeight: '900', color: rankProgress.tier.color }}>
+                            {profileElo} ({rankProgress.tier.name})
+                          </Text>
+                          {rankProgress.nextTierName
+                            ? ` — ${rankProgress.pointsToNext} pts to ${rankProgress.nextTierName}`
+                            : ' — Top Rank Reached!'}
+                        </Text>
+                      </View>
+                      <View
+                        style={[
+                          styles.rankTable,
+                          { backgroundColor: theme.bg, borderColor: theme.border },
+                        ]}
+                      >
+                        <View
+                          style={[
+                            styles.rankTableHeader,
+                            { borderBottomColor: theme.border },
+                          ]}
+                        >
+                          <Text style={[styles.rankColTitle, { color: theme.textMuted }]}>
+                            RANK TIER
+                          </Text>
+                          <Text style={[styles.rankColTitle, { color: theme.textMuted }]}>
+                            RATING NEEDED
+                          </Text>
+                        </View>
+                        {RANK_TIER_ROWS.map((row) => {
+                          const isCurrent = row.name === rankProgress.tier.name;
+                          return (
+                            <View
+                              key={row.name}
+                              style={[
+                                styles.rankTableRow,
+                                isCurrent && { backgroundColor: theme.surfaceElevated },
+                              ]}
+                            >
+                              <View style={styles.rankNameWrap}>
+                                <View
+                                  style={[styles.rankDot, { backgroundColor: row.color }]}
+                                />
+                                <Text
+                                  style={[
+                                    styles.rankName,
+                                    { color: isCurrent ? row.color : theme.text },
+                                  ]}
+                                >
+                                  {row.name}
+                                  {isCurrent ? ' (You)' : ''}
+                                </Text>
+                              </View>
+                              <Text
+                                style={[
+                                  styles.rankRange,
+                                  { color: isCurrent ? theme.text : theme.textMuted },
+                                ]}
+                              >
+                                {row.range}
+                              </Text>
+                            </View>
+                          );
+                        })}
+                      </View>
+                    </View>
+                  )}
                 </View>
               )}
             </Pressable>
@@ -399,5 +488,59 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     fontWeight: '500',
     lineHeight: 18,
+  },
+  liveRankBanner: {
+    borderRadius: 10,
+    borderWidth: 1.5,
+    paddingHorizontal: 11,
+    paddingVertical: 9,
+  },
+  liveRankText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    lineHeight: 18,
+  },
+  rankTable: {
+    borderRadius: 12,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  rankTableHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+  },
+  rankColTitle: {
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 0.6,
+  },
+  rankTableRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  rankNameWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  rankDot: {
+    width: 9,
+    height: 9,
+    borderRadius: 999,
+  },
+  rankName: {
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  rankRange: {
+    fontSize: 13,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
   },
 });
