@@ -8,6 +8,7 @@ const mockConstants: {
 };
 
 const mockConfigure = jest.fn();
+const mockLogIn = jest.fn();
 const mockGetCustomerInfo = jest.fn();
 const mockGetOfferings = jest.fn();
 const mockPurchasePackage = jest.fn();
@@ -30,6 +31,7 @@ jest.mock('react-native-purchases', () => ({
   __esModule: true,
   default: {
     configure: (...args: unknown[]) => mockConfigure(...args),
+    logIn: (...args: unknown[]) => mockLogIn(...args),
     getCustomerInfo: () => mockGetCustomerInfo(),
     getOfferings: () => mockGetOfferings(),
     purchasePackage: (...args: unknown[]) => mockPurchasePackage(...args),
@@ -98,6 +100,17 @@ describe('MindBid Phase 4 — RevenueCat Purchases Service Regression (100% Cove
       apiKey: 'appl_test_key_123',
       appUserID: 'u1',
     });
+
+    // Calling initPurchases with same userId is a no-op (no double configure or logIn)
+    expect(await initPurchases('u1')).toBe(true);
+    expect(mockConfigure).toHaveBeenCalledTimes(2); // 1 throwing + 1 success
+    expect(mockLogIn).not.toHaveBeenCalled();
+
+    // Switching userId (e.g. Sign in with Apple) uses Purchases.logIn instead of re-configuring
+    mockLogIn.mockResolvedValueOnce({ customerInfo: {} });
+    expect(await initPurchases('u-apple-2')).toBe(true);
+    expect(mockLogIn).toHaveBeenCalledWith('u-apple-2');
+    expect(mockConfigure).toHaveBeenCalledTimes(2);
 
     mockGetCustomerInfo.mockResolvedValueOnce({ entitlements: { active: { lifetime: {} } } });
     expect(await checkLifetimeEntitlement()).toBe(true);

@@ -13,6 +13,7 @@ export interface PurchaseOutcome {
 }
 
 let configured = false;
+let configuredUserId: string | null = null;
 
 function isNativePurchasesSupported(): boolean {
   if (Platform.OS !== 'ios') return false;
@@ -25,22 +26,33 @@ function isNativePurchasesSupported(): boolean {
 
 /**
  * Configures RevenueCat SDK linked to the player's Supabase userId.
+ * Uses Purchases.logIn() when switching accounts (e.g. Sign in with Apple) instead of double-configuring.
  * Safely skips in Expo Go / web / missing API key so testing never crashes.
  */
 export async function initPurchases(userId: string): Promise<boolean> {
   if (!isNativePurchasesSupported()) {
     configured = false;
+    configuredUserId = null;
     return false;
   }
 
   try {
     const Purchases = (await import('react-native-purchases')).default;
+    if (configured) {
+      if (configuredUserId !== userId) {
+        await Purchases.logIn(userId);
+        configuredUserId = userId;
+      }
+      return true;
+    }
     const apiKey = process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY!.trim();
     Purchases.configure({ apiKey, appUserID: userId });
     configured = true;
+    configuredUserId = userId;
     return true;
   } catch {
     configured = false;
+    configuredUserId = null;
     return false;
   }
 }
@@ -149,4 +161,5 @@ export async function restoreLifetimePurchases(): Promise<PurchaseOutcome> {
 
 export function resetPurchasesStateForTests(): void {
   configured = false;
+  configuredUserId = null;
 }

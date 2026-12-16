@@ -408,6 +408,7 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
   },
 
   purchaseLifetime: async () => {
+    await initPurchases(get().userId);
     const res = await purchaseLifetimePass();
     if (res.unlocked) {
       set((s) => ({
@@ -418,6 +419,7 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
   },
 
   restoreLifetime: async () => {
+    await initPurchases(get().userId);
     const res = await restoreLifetimePurchases();
     if (res.unlocked) {
       set((s) => ({
@@ -431,13 +433,20 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
     const res = await performAppleSignIn();
     if (res.linked && res.userId) {
       const fresh = await fetchProfileById(res.userId);
-      set((s) => ({
-        isAppleLinked: true,
-        isOnlineAuthenticated: true,
-        userId: res.userId!,
-        profile: fresh ?? s.profile,
-      }));
       await initPurchases(res.userId);
+      const rcLifetime = await checkLifetimeEntitlement();
+      set((s) => {
+        const base = fresh ?? s.profile;
+        return {
+          isAppleLinked: true,
+          isOnlineAuthenticated: true,
+          userId: res.userId!,
+          profile: {
+            ...base,
+            is_lifetime: base.is_lifetime || rcLifetime,
+          },
+        };
+      });
       await get().syncDailyCompletion();
     }
     return res;
