@@ -1,7 +1,9 @@
 // Supabase Edge Function: revenuecat-webhook
 // Receives RevenueCat webhook events and atomically updates public.profiles.is_lifetime.
-// Deploy via: supabase functions deploy revenuecat-webhook
-// Secrets required: REVENUECAT_WEBHOOK_SECRET, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+// Deploy with Verify JWT = OFF (uses its own Bearer REVENUECAT_WEBHOOK_SECRET check).
+// Secret required in Supabase Dashboard -> Edge Functions -> Secrets:
+//   REVENUECAT_WEBHOOK_SECRET
+// (SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are auto-injected by Supabase.)
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
@@ -26,17 +28,33 @@ Deno.serve(async (req) => {
     return new Response('Method not allowed', { status: 405 });
   }
 
+  // Fail closed: reject all requests if secret is missing or mismatched
   const expectedSecret = Deno.env.get('REVENUECAT_WEBHOOK_SECRET');
+  if (!expectedSecret) {
+    return new Response('Webhook secret not configured', { status: 500 });
+  }
   const authHeader = req.headers.get('Authorization');
-  if (expectedSecret && authHeader !== `Bearer ${expectedSecret}`) {
+  if (authHeader !== `Bearer ${expectedSecret}`) {
     return new Response('Unauthorized', { status: 401 });
   }
 
   try {
     const body = (await req.json()) as { event?: RevenueCatEvent };
     const event = body.event;
-    if (!event?.app_user_id || !event.type) {
+    if (!event?.type) {
       return new Response(JSON.stringify({ ignored: true }), {
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    if (event.type === 'TEST') {
+      return new Response(JSON.stringify({ ok: true, test: true }), {
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    if (!event.app_user_id) {
+      return new Response(JSON.stringify({ ignored: true, reason: 'Missing app_user_id' }), {
         headers: { 'Content-Type': 'application/json' },
       });
     }
