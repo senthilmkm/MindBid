@@ -14,13 +14,24 @@ interface FaqItem {
   answer: string;
 }
 
+const WIN_PATTERNS: readonly {
+  title: string;
+  example: string;
+  cells: readonly number[];
+}[] = [
+  { title: 'Across (Row)', example: 'A2–D2', cells: [5, 6, 7, 8] },
+  { title: 'Down (Column)', example: 'C1–C4', cells: [2, 7, 12, 17] },
+  { title: 'Diagonal (\\)', example: 'A1–D4', cells: [0, 6, 12, 18] },
+  { title: 'Diagonal (/)', example: 'E2–B5', cells: [9, 13, 17, 21] },
+];
+
 const FAQ_ITEMS: readonly FaqItem[] = [
   {
     id: 'goal',
     icon: 'grid-outline',
-    question: 'How do I win a match?',
+    question: 'How do I win a match? (All Win Types)',
     answer:
-      'Be the first player to connect 4 of your squares in a row—horizontally, vertically, or diagonally. If all rounds finish (or both players hit 0⚡ Energy) with no 4-in-a-row, the player with more squares wins. If squares are tied, the player with more Energy left wins!',
+      'There are 3 ways a match can be won—connecting 4 in a row wins immediately, even if rounds or Energy remain:',
   },
   {
     id: 'bidding',
@@ -190,9 +201,95 @@ export default function FaqScreen() {
                 />
               </View>
               {isOpen && (
-                <Text style={[styles.answer, { color: theme.textMuted }]}>
-                  {item.answer}
-                </Text>
+                <View style={styles.answerWrap}>
+                  <Text style={[styles.answer, { color: theme.textMuted }]}>
+                    {item.answer}
+                  </Text>
+                  {item.id === 'goal' && (
+                    <View style={styles.winGuideWrap}>
+                      <Text style={[styles.winGuideHeading, { color: theme.p1 }]}>
+                        1. INSTANT WIN — CONNECT 4 IN A ROW
+                      </Text>
+                      <View style={styles.patternGrid}>
+                        {WIN_PATTERNS.map((pat) => (
+                          <View
+                            key={pat.title}
+                            style={[
+                              styles.patternCard,
+                              { backgroundColor: theme.bg, borderColor: theme.border },
+                            ]}
+                          >
+                            <View style={styles.miniGrid}>
+                              {[0, 1, 2, 3, 4].map((r) => (
+                                <View key={r} style={styles.miniGridRow}>
+                                  {[0, 1, 2, 3, 4].map((c) => {
+                                    const idx = r * 5 + c;
+                                    const lit = pat.cells.includes(idx);
+                                    return (
+                                      <View
+                                        key={c}
+                                        style={[
+                                          styles.miniGridCell,
+                                          {
+                                            backgroundColor: lit
+                                              ? theme.p1
+                                              : theme.surfaceElevated,
+                                            borderColor: lit
+                                              ? theme.activeBid
+                                              : theme.border,
+                                            borderWidth: lit ? 1.5 : 0.75,
+                                          },
+                                        ]}
+                                      />
+                                    );
+                                  })}
+                                </View>
+                              ))}
+                            </View>
+                            <Text
+                              numberOfLines={1}
+                              style={[styles.patternTitle, { color: theme.text }]}
+                            >
+                              {pat.title}
+                            </Text>
+                            <Text
+                              numberOfLines={1}
+                              style={[styles.patternSub, { color: theme.textMuted }]}
+                            >
+                              e.g. {pat.example}
+                            </Text>
+                          </View>
+                        ))}
+                      </View>
+                      <Text style={[styles.ruleNote, { color: theme.textMuted }]}>
+                        Must be 4 touching squares in an unbroken straight line (any of the 28 lines on the 5×5 board). Gaps, tie locks (✕), rival squares (▲), or L-shapes do not count.
+                      </Text>
+
+                      <Text style={[styles.winGuideHeading, { color: theme.activeBid }]}>
+                        IF NOBODY CONNECTS 4 (END OF BOARD OR BOTH AT 0⚡)
+                      </Text>
+                      <View
+                        style={[
+                          styles.tiebreakBox,
+                          { backgroundColor: theme.bg, borderColor: theme.border },
+                        ]}
+                      >
+                        <Text style={[styles.tiebreakRow, { color: theme.text }]}>
+                          <Text style={{ fontWeight: '900', color: theme.p1 }}>2. Most Squares: </Text>
+                          Player with more owned squares wins (e.g. 9 sqs vs 7 sqs).
+                        </Text>
+                        <Text style={[styles.tiebreakRow, { color: theme.text }]}>
+                          <Text style={{ fontWeight: '900', color: theme.activeBid }}>3. Energy Tiebreaker: </Text>
+                          If squares are equal, the player with more Energy left wins (e.g. 14⚡ vs 6⚡).
+                        </Text>
+                        <Text style={[styles.tiebreakRow, { color: theme.textMuted }]}>
+                          <Text style={{ fontWeight: '900', color: theme.text }}>Draw: </Text>
+                          Exact tie on both squares and remaining Energy.
+                        </Text>
+                      </View>
+                    </View>
+                  )}
+                </View>
               )}
             </Pressable>
           );
@@ -233,10 +330,74 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     lineHeight: 20,
   },
+  answerWrap: {
+    gap: 10,
+  },
   answer: {
     fontSize: 13,
     fontWeight: '500',
     lineHeight: 20,
     paddingLeft: 28,
+  },
+  winGuideWrap: {
+    gap: 10,
+    marginTop: 2,
+  },
+  winGuideHeading: {
+    fontSize: 11,
+    fontWeight: '900',
+    letterSpacing: 0.6,
+  },
+  patternGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  patternCard: {
+    width: '48%',
+    flexGrow: 1,
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    alignItems: 'center',
+    gap: 5,
+  },
+  miniGrid: {
+    gap: 3,
+    marginBottom: 2,
+  },
+  miniGridRow: {
+    flexDirection: 'row',
+    gap: 3,
+  },
+  miniGridCell: {
+    width: 12,
+    height: 12,
+    borderRadius: 3,
+  },
+  patternTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  patternSub: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  ruleNote: {
+    fontSize: 12,
+    fontWeight: '500',
+    lineHeight: 18,
+  },
+  tiebreakBox: {
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: 11,
+    gap: 7,
+  },
+  tiebreakRow: {
+    fontSize: 12.5,
+    fontWeight: '500',
+    lineHeight: 18,
   },
 });
