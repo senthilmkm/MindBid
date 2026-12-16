@@ -26,6 +26,7 @@ import {
   formatShareCard,
   getDailyDateKey,
   getLocalDateKey,
+  getMatchAwardTitle,
   getMatchPointThreat,
   getNextOpenTileIndex,
   getOnlineQuotaStatus,
@@ -327,6 +328,7 @@ export default function MatchArenaScreen() {
         myEnergyLeft: myEnergy,
         roundsPlayed: engine.history.length,
         biggestBluff: engine.biggestBluff,
+        award: getMatchAwardTitle(engine, mySlot),
       });
       await Share.share({ message: card });
     } catch {
@@ -452,6 +454,7 @@ export default function MatchArenaScreen() {
   const isReviewMode = matchEnded && reviewingBoard;
   const iWon = engine.winnerSlot === mySlot;
   const isDraw = engine.winnerSlot === null;
+  const matchAward = matchEnded ? getMatchAwardTitle(engine, mySlot) : null;
   const showReactionBar = !waitingForFriend && isOnline && engine.status === 'active';
   const matchPointThreat =
     !waitingForFriend && engine.status === 'active'
@@ -1147,6 +1150,30 @@ export default function MatchArenaScreen() {
                     : 'Exact tie on squares and Energy!'}
             </Text>
 
+            {matchAward && (
+              <View
+                style={[
+                  styles.awardCard,
+                  {
+                    backgroundColor: theme.bg,
+                    borderColor: iWon ? theme.activeBid : isDraw ? theme.warning : theme.border,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.awardLabel,
+                    { color: iWon ? theme.activeBid : isDraw ? theme.warning : theme.p1 },
+                  ]}
+                >
+                  {matchAward.emoji} {matchAward.label}
+                </Text>
+                <Text style={[styles.awardSub, { color: theme.textMuted }]}>
+                  {matchAward.subtitle}
+                </Text>
+              </View>
+            )}
+
             <View style={styles.scoreCompareRow}>
               <View style={[styles.scoreTile, { backgroundColor: theme.bg, borderColor: theme.p1 }]}>
                 <Text style={[styles.scoreTileLabel, { color: theme.p1 }]}>YOU</Text>
@@ -1509,6 +1536,17 @@ const styles = StyleSheet.create({
   resultPill: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999 },
   modalTitle: { fontSize: 22, fontWeight: '900', textAlign: 'center' },
   modalReason: { fontSize: 13, fontWeight: '600', textAlign: 'center' },
+  awardCard: {
+    width: '100%',
+    borderRadius: 12,
+    borderWidth: 1.5,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    alignItems: 'center',
+    gap: 2,
+  },
+  awardLabel: { fontSize: 12, fontWeight: '900', letterSpacing: 0.7 },
+  awardSub: { fontSize: 12, fontWeight: '600', textAlign: 'center' },
   bluffBox: {
     width: '100%',
     borderRadius: 12,

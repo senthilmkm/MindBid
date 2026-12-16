@@ -4,6 +4,7 @@ import {
   createEmptyBoard,
   createInitialMatchState,
   formatShareCard,
+  getMatchAwardTitle,
   getRankProgress,
   getRankTier,
   resolveRound,
@@ -98,6 +99,20 @@ describe('MindBid Engine — Scoring, Bluff Tags, ELO & Share Card Regression (1
     expect(cardWin4).toContain('🟦🟥⬛⬜⬜');
     expect(cardWin4).toContain('I bid 0, rival burned 25⚡');
 
+    // Share card includes Mind-Reader award title when provided
+    const cardWithAward = formatShareCard({
+      title: 'vs Rival',
+      board,
+      mySlot: 1,
+      winnerSlot: 1,
+      winReason: '4_in_a_row',
+      myEnergyLeft: 50,
+      roundsPlayed: 6,
+      biggestBluff: null,
+      award: { id: 'ice_cold', emoji: '🧊', label: 'ICE COLD', subtitle: 'Connected 4 with 50⚡ still in the tank' },
+    });
+    expect(cardWithAward).toContain('🧊 ICE COLD');
+
     // 2. Non-4-in-a-row victory + rival baited me
     const cardWinTiles = formatShareCard({
       title: 'vs Alex',
@@ -138,5 +153,177 @@ describe('MindBid Engine — Scoring, Bluff Tags, ELO & Share Card Regression (1
       biggestBluff: null,
     });
     expect(cardLoss).toContain('Defeat in 9 rounds');
+  });
+
+  test('getMatchAwardTitle assigns all Mind-Reader titles across Victory, Draw, and Defeat for both slots', () => {
+    const base = createInitialMatchState(4242);
+
+    // 1. Bait Master (P1 win with >=22 bait)
+    expect(
+      getMatchAwardTitle(
+        {
+          ...base,
+          status: 'finished',
+          winnerSlot: 1,
+          winReason: '4_in_a_row',
+          biggestBluff: { round: 2, coord: 'C3', victimSlot: 2, winnerSlot: 1, wastedEnergy: 26 },
+        },
+        1
+      )?.id
+    ).toBe('bait_master');
+
+    // 2. Razor Sniper (P2 win with BY_ONE round)
+    expect(
+      getMatchAwardTitle(
+        {
+          ...base,
+          status: 'finished',
+          winnerSlot: 2,
+          winReason: 'most_tiles',
+          p1Energy: 10,
+          p2Energy: 12,
+          history: [
+            {
+              round: 4,
+              tileIndex: 12,
+              coord: 'C3',
+              p1Bid: 11,
+              p2Bid: 12,
+              winner: 2,
+              tag: 'BY_ONE',
+              surgeWon: false,
+            },
+          ],
+        },
+        2
+      )?.id
+    ).toBe('razor_sniper');
+
+    // 3. Ice Cold (4-in-a-row win with >=40 Energy)
+    expect(
+      getMatchAwardTitle(
+        {
+          ...base,
+          status: 'finished',
+          winnerSlot: 1,
+          winReason: '4_in_a_row',
+          p1Energy: 48,
+          p2Energy: 45,
+        },
+        1
+      )?.id
+    ).toBe('ice_cold');
+
+    // 4. Mystery Clutch (won mystery square)
+    expect(
+      getMatchAwardTitle(
+        {
+          ...base,
+          status: 'finished',
+          winnerSlot: 1,
+          winReason: 'most_tiles',
+          p1Energy: 20,
+          p2Energy: 15,
+          history: [
+            {
+              round: 5,
+              tileIndex: 7,
+              coord: 'C2',
+              p1Bid: 15,
+              p2Bid: 10,
+              winner: 1,
+              tag: 'SURGE',
+              surgeWon: true,
+            },
+          ],
+        },
+        1
+      )?.id
+    ).toBe('mystery_clutch');
+
+    // 5. Energy Architect (won with >=15 Energy lead)
+    expect(
+      getMatchAwardTitle(
+        {
+          ...base,
+          status: 'finished',
+          winnerSlot: 1,
+          winReason: 'most_tiles',
+          p1Energy: 35,
+          p2Energy: 10,
+        },
+        1
+      )?.id
+    ).toBe('energy_architect');
+
+    // 6. Mind Reader (default victory)
+    expect(
+      getMatchAwardTitle(
+        {
+          ...base,
+          status: 'finished',
+          winnerSlot: 1,
+          winReason: 'most_tiles',
+          p1Energy: 12,
+          p2Energy: 10,
+        },
+        1
+      )?.id
+    ).toBe('mind_reader');
+
+    // 7. Draw -> Deadlock Duel
+    expect(
+      getMatchAwardTitle(
+        { ...base, status: 'finished', winnerSlot: null, winReason: 'draw' },
+        1
+      )?.id
+    ).toBe('deadlock');
+
+    // 8. Defeat -> Heartbreaker (lost a square by 1)
+    expect(
+      getMatchAwardTitle(
+        {
+          ...base,
+          status: 'finished',
+          winnerSlot: 2,
+          winReason: '4_in_a_row',
+          history: [
+            {
+              round: 3,
+              tileIndex: 6,
+              coord: 'B2',
+              p1Bid: 14,
+              p2Bid: 15,
+              winner: 2,
+              tag: 'BY_ONE',
+              surgeWon: false,
+            },
+          ],
+        },
+        1
+      )?.id
+    ).toBe('heartbreaker');
+
+    // 9. Defeat -> Still Got the Bait (>=18 bait)
+    expect(
+      getMatchAwardTitle(
+        {
+          ...base,
+          status: 'finished',
+          winnerSlot: 2,
+          winReason: 'most_tiles',
+          biggestBluff: { round: 2, coord: 'B2', victimSlot: 2, winnerSlot: 1, wastedEnergy: 20 },
+        },
+        1
+      )?.id
+    ).toBe('still_baited');
+
+    // 10. Plain defeat -> null
+    expect(
+      getMatchAwardTitle(
+        { ...base, status: 'finished', winnerSlot: 2, winReason: 'most_tiles' },
+        1
+      )
+    ).toBeNull();
   });
 });

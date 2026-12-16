@@ -3,6 +3,7 @@ import {
   BiggestBluff,
   BOARD_SIZE,
   CellOwner,
+  MatchEngineState,
   PlayerSlot,
   RoundOutcome,
   RoundTag,
@@ -111,6 +112,123 @@ export function getRankProgress(elo: number): RankProgress {
   };
 }
 
+export interface MatchAwardTitle {
+  id:
+    | 'bait_master'
+    | 'razor_sniper'
+    | 'ice_cold'
+    | 'mystery_clutch'
+    | 'energy_architect'
+    | 'mind_reader'
+    | 'deadlock'
+    | 'heartbreaker'
+    | 'still_baited';
+  emoji: string;
+  label: string;
+  subtitle: string;
+}
+
+/**
+ * Computes a dramatic post-match "Mind-Reader Title" badge based on how the match played out.
+ */
+export function getMatchAwardTitle(
+  state: MatchEngineState,
+  mySlot: PlayerSlot
+): MatchAwardTitle | null {
+  const iWon = state.winnerSlot === mySlot;
+  const isDraw = state.winnerSlot === null;
+  const myEnergy = mySlot === 1 ? state.p1Energy : state.p2Energy;
+  const oppEnergy = mySlot === 1 ? state.p2Energy : state.p1Energy;
+  const myBestBait =
+    state.biggestBluff && state.biggestBluff.winnerSlot === mySlot
+      ? state.biggestBluff.wastedEnergy
+      : 0;
+
+  const wonByOneRound = state.history.find(
+    (r) => r.winner === mySlot && r.tag === 'BY_ONE'
+  );
+  const wonMystery = state.history.some((r) => r.winner === mySlot && r.surgeWon);
+  const lostByOneRound = state.history.find(
+    (r) => r.winner !== mySlot && r.winner !== 3 && r.tag === 'BY_ONE'
+  );
+
+  if (iWon) {
+    if (myBestBait >= 22) {
+      return {
+        id: 'bait_master',
+        emoji: '🐍',
+        label: 'BAIT MASTER',
+        subtitle: `Made your rival burn ${myBestBait}⚡ on a 0⚡ pass`,
+      };
+    }
+    if (wonByOneRound) {
+      return {
+        id: 'razor_sniper',
+        emoji: '🎯',
+        label: 'RAZOR SNIPER',
+        subtitle: `Stole ${wonByOneRound.coord} by exactly 1⚡`,
+      };
+    }
+    if (state.winReason === '4_in_a_row' && myEnergy >= 40) {
+      return {
+        id: 'ice_cold',
+        emoji: '🧊',
+        label: 'ICE COLD',
+        subtitle: `Connected 4 with ${myEnergy}⚡ still in the tank`,
+      };
+    }
+    if (wonMystery) {
+      return {
+        id: 'mystery_clutch',
+        emoji: '❓',
+        label: 'MYSTERY CLUTCH',
+        subtitle: 'Turned the Mystery Square into victory',
+      };
+    }
+    if (myEnergy >= oppEnergy + 15) {
+      return {
+        id: 'energy_architect',
+        emoji: '⚡',
+        label: 'ENERGY ARCHITECT',
+        subtitle: `Out-budgeted your rival by ${myEnergy - oppEnergy}⚡`,
+      };
+    }
+    return {
+      id: 'mind_reader',
+      emoji: '🧠',
+      label: 'MIND READER',
+      subtitle: 'Read every move and owned the board',
+    };
+  }
+
+  if (isDraw) {
+    return {
+      id: 'deadlock',
+      emoji: '⚖️',
+      label: 'DEADLOCK DUEL',
+      subtitle: 'Two mind-readers matched move for move',
+    };
+  }
+
+  if (lostByOneRound) {
+    return {
+      id: 'heartbreaker',
+      emoji: '💔',
+      label: 'HEARTBREAKER',
+      subtitle: `Lost ${lostByOneRound.coord} by just 1⚡ — rematch time!`,
+    };
+  }
+  if (myBestBait >= 18) {
+    return {
+      id: 'still_baited',
+      emoji: '🐍',
+      label: 'STILL GOT THE BAIT',
+      subtitle: `Made them burn ${myBestBait}⚡ on a 0⚡ trap!`,
+    };
+  }
+  return null;
+}
+
 export interface ShareCardParams {
   title: string;
   board: readonly CellOwner[];
@@ -120,6 +238,7 @@ export interface ShareCardParams {
   myEnergyLeft: number;
   roundsPlayed: number;
   biggestBluff: BiggestBluff | null;
+  award?: MatchAwardTitle | null;
 }
 
 /**
@@ -135,6 +254,7 @@ export function formatShareCard(params: ShareCardParams): string {
     myEnergyLeft,
     roundsPlayed,
     biggestBluff,
+    award,
   } = params;
 
   const outcomeLine =
@@ -159,7 +279,11 @@ export function formatShareCard(params: ShareCardParams): string {
     rows.push(rowStr);
   }
 
-  const lines = [`MindBid — ${title}`, outcomeLine, '', ...rows];
+  const lines = [`MindBid — ${title}`, outcomeLine];
+  if (award) {
+    lines.push(`${award.emoji} ${award.label} · ${award.subtitle}`);
+  }
+  lines.push('', ...rows);
 
   if (biggestBluff && biggestBluff.wastedEnergy >= 10) {
     const bluffText =
