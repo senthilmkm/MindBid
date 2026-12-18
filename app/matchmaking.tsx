@@ -234,6 +234,9 @@ export default function MatchmakingScreen() {
               : `Rating ${profile.elo}`}
           </Text>
         </View>
+        <Text style={[styles.rulesHint, { color: theme.textMuted }]}>
+          Classic open Energy · 10s shot clock per round · Counts toward skill Rating
+        </Text>
         <Pressable
           accessibilityRole="button"
           hitSlop={10}
@@ -277,6 +280,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   pillText: { fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  rulesHint: { fontSize: 12, fontWeight: '600', textAlign: 'center' },
   cancelBtn: {
     marginTop: 18,
     paddingHorizontal: 22,

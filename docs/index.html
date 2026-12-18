@@ -253,6 +253,23 @@
     }
     .card h3 { margin: 0 0 6px; font-size: 18px; }
     .card p { margin: 0; color: var(--muted); font-size: 14.5px; }
+    .mode-meta {
+      display: inline-block;
+      margin-bottom: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: var(--cyan);
+    }
+    .mode-meta.green { background: rgba(34, 197, 94, 0.12); border-color: rgba(34, 197, 94, 0.32); color: var(--green); }
+    .mode-meta.amber { background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.32); color: var(--amber); }
+    .mode-meta.purple { background: rgba(168, 85, 247, 0.12); border-color: rgba(168, 85, 247, 0.32); color: var(--purple); }
+    .mode-meta.rose { background: rgba(251, 113, 133, 0.12); border-color: rgba(251, 113, 133, 0.32); color: var(--rose); }
 
     /* Pricing banner */
     .pricing-box {
@@ -374,7 +391,7 @@
 
     <section id="how-to-play">
       <h2 class="sec-title">Learn in 10 Seconds. Master Forever.</h2>
-      <p class="sec-sub">No confusing decks, no timers locking you out—just pure reading your opponent.</p>
+      <p class="sec-sub">No confusing decks, no pay-to-win—just pure reading your opponent.</p>
       <div class="cards-3">
         <div class="card">
           <div class="step-num" style="background: rgba(56,189,248,0.16); color: var(--cyan);">1</div>
@@ -395,32 +412,38 @@
     </section>
 
     <section id="features">
-      <h2 class="sec-title">Built for Real Mind-Game Thrills</h2>
-      <p class="sec-sub">Play live against rivals, challenge friends, or sharpen your bluffs offline.</p>
+      <h2 class="sec-title">Every Way to Play MindBid</h2>
+      <p class="sec-sub">Same 5×5 blind-bidding rules—pick your pace, skill stakes, and Classic or Shadow Mode.</p>
       <div class="cards-3">
         <div class="card">
-          <h3>❓ The Mystery Square</h3>
-          <p>Every match hides one glowing <strong>?</strong> square containing a +25⚡ Energy Jackpot, Full Bid Refund, or instant adjacent Double Claim.</p>
+          <div class="mode-meta">10s Clock · Affects Rating · Classic</div>
+          <h3>⚔️ Online Ranked 1v1</h3>
+          <p>Live matchmaking against rivals near your skill Rating (Bronze to Master). Classic open Energy stacks with a snappy 10-second shot clock. 3 free/day, unlimited with Lifetime Pass.</p>
         </div>
         <div class="card">
+          <div class="mode-meta green">No Timer or 10s Blitz · Free</div>
+          <h3>👥 Private Friend Rooms</h3>
+          <p>Share a 4-letter code to duel a friend live at your own pace (<strong>No Timer</strong> default) or in <strong>Blitz (10s)</strong>—in Classic or Shadow Mode, with instant <strong>1-Tap Rematch</strong>. Unranked &amp; free forever.</p>
+        </div>
+        <div class="card">
+          <div class="mode-meta purple">Practice AI &amp; Friend Rooms</div>
           <h3>🕶️ Shadow Mode (Hidden Stack)</h3>
-          <p>Play blind in Practice AI or Private Friend Rooms! Your rival’s Energy shows only a rough <strong>HIGH / MID / LOW / 0⚡</strong> gauge and secret bids unlock at Match Over.</p>
+          <p>Hide your rival’s exact Energy &amp; bids while you play! Read only a rough <strong>HIGH / MID / LOW / 0⚡</strong> gauge and tension tells like <em>Close Call!</em>, then tap <strong>Reveal All Hidden Bids</strong> at Match Over.</p>
         </div>
         <div class="card">
-          <h3>👥 Free Friend Rooms + 1-Tap Rematch</h3>
-          <p>Create a 4-letter Private Room in <strong>No Timer</strong> (default—play live at your own pace) or <strong>Blitz (10s)</strong>, in Classic or Shadow Mode. Tap Rematch with no new code needed.</p>
+          <div class="mode-meta amber">No Timer · Global Board · Free</div>
+          <h3>🏆 Daily Mind Duel</h3>
+          <p>One shared 5×5 board and <strong>? Mystery Square</strong> worldwide every day against the Daily Master. Your 1st completed run posts to today’s leaderboard (ranked by Win &amp; Energy left). Unranked.</p>
         </div>
         <div class="card">
-          <h3>🏆 Daily Duel &amp; Board Dares</h3>
-          <p>One shared global 5×5 board every day, plus 1-tap <strong>Dare a Friend</strong> links so friends can play your exact board (Classic or Shadow) and try to beat your Energy left.</p>
+          <div class="mode-meta purple">Offline · No Timer · Free</div>
+          <h3>🤖 Practice vs. AI</h3>
+          <p>Unlimited offline matches without Wi-Fi against 3 personalities—<strong>Steady</strong> (Beginner), <strong>Bluffer</strong> (0⚡ Baits), and <strong>Shark</strong> (Hard AI)—in Classic or Shadow Mode, with zero Rating risk.</p>
         </div>
         <div class="card">
-          <h3>⚡ Match-Point Alerts &amp; Bid Replay</h3>
-          <p>Instant board alerts when a square threatens 4-in-a-row, plus <strong>View Board &amp; Bids</strong> (and <strong>Reveal All Hidden Bids</strong> in Shadow Mode) after every match.</p>
-        </div>
-        <div class="card">
-          <h3>🤖 Offline AI &amp; 6 Custom Themes</h3>
-          <p>Train without Wi-Fi against Steady, Bluffer, and Shark AI (Classic or Shadow) in Midnight, Chalk Light, Neon Arcade, Velvet Gold, Emerald Felt, or Royal Obsidian.</p>
+          <div class="mode-meta rose">Same Exact Board · Free</div>
+          <h3>🔥 Viral Board Dares &amp; Replay</h3>
+          <p>Won a solo board? Share an <strong>MB- Dare link</strong> so friends play your exact 5×5 board (Classic or Shadow) and try to beat your Energy left—plus round-by-round <strong>View Board &amp; Bids</strong> and 6 themes.</p>
         </div>
       </div>
     </section>

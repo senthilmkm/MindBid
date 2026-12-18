@@ -37,6 +37,56 @@ const RANK_TIER_ROWS: readonly {
   { name: 'Master', range: '1600+', color: '#F59E0B' },
 ];
 
+const GAME_MODE_ROWS: readonly {
+  name: string;
+  badge: string;
+  color: string;
+  summary: string;
+}[] = [
+  {
+    name: 'Online Ranked 1v1',
+    badge: '10s Clock · Affects Rating',
+    color: '#38BDF8',
+    summary:
+      'Live matchmaking near your skill Rating (classic open Energy). 3 free matches/day, unlimited with Lifetime Pass.',
+  },
+  {
+    name: 'Private Friend Rooms',
+    badge: 'No Timer or 10s Blitz · Free',
+    color: '#22C55E',
+    summary:
+      'Share a 4-letter code to duel a friend live or at your own pace. Supports Classic or Shadow Mode + 1-Tap Rematch. Unranked.',
+  },
+  {
+    name: 'Shadow Mode (Hidden Stack)',
+    badge: 'Practice AI & Friend Rooms',
+    color: '#2DD4BF',
+    summary:
+      'Rival Energy shows only a rough HIGH / MID / LOW / 0⚡ gauge and round bids stay hidden until Match Over.',
+  },
+  {
+    name: 'Daily Mind Duel',
+    badge: 'No Timer · Global Board · Free',
+    color: '#F59E0B',
+    summary:
+      'One shared 5×5 board worldwide every day vs. the Daily Master. Your 1st run posts to today’s leaderboard. Unranked.',
+  },
+  {
+    name: 'Practice vs. AI',
+    badge: 'Offline · No Timer · Free',
+    color: '#A855F7',
+    summary:
+      'Unlimited offline games vs. Steady (Beginner), Bluffer (0⚡ Baits), or Shark (Hard AI) in Classic or Shadow Mode. Unranked.',
+  },
+  {
+    name: 'Board Dares (MB- Links)',
+    badge: 'Same Exact Board · Free',
+    color: '#FB7185',
+    summary:
+      'After winning solo, send a dare link so a friend plays your exact 5×5 order (Classic or Shadow) and tries to beat your Energy left.',
+  },
+];
+
 const FAQ_ITEMS: readonly FaqItem[] = [
   {
     id: 'goal',
@@ -44,6 +94,13 @@ const FAQ_ITEMS: readonly FaqItem[] = [
     question: 'How do I win a match? (All Win Types)',
     answer:
       'There are 3 ways a match can be won—connecting 4 in a row wins immediately, even if rounds or Energy remain:',
+  },
+  {
+    id: 'modes',
+    icon: 'layers-outline',
+    question: 'All Game Modes at a Glance (Timers, Rating & Rules)',
+    answer:
+      'Every mode uses the same core 5×5 blind-bidding rules—here is how timers, skill Rating, and Energy visibility work in each:',
   },
   {
     id: 'bidding',
@@ -317,6 +374,41 @@ export default function FaqScreen() {
                       </View>
                     </View>
                   )}
+                  {item.id === 'modes' && (
+                    <View style={styles.winGuideWrap}>
+                      {GAME_MODE_ROWS.map((m) => (
+                        <View
+                          key={m.name}
+                          style={[
+                            styles.modeGuideCard,
+                            { backgroundColor: theme.bg, borderColor: theme.border },
+                          ]}
+                        >
+                          <View style={styles.modeGuideTop}>
+                            <Text style={[styles.modeGuideName, { color: theme.text }]}>
+                              {m.name}
+                            </Text>
+                            <View
+                              style={[
+                                styles.modeGuidePill,
+                                { borderColor: m.color, backgroundColor: theme.surface },
+                              ]}
+                            >
+                              <Text
+                                maxFontSizeMultiplier={1.1}
+                                style={[styles.modeGuidePillText, { color: m.color }]}
+                              >
+                                {m.badge}
+                              </Text>
+                            </View>
+                          </View>
+                          <Text style={[styles.modeGuideDesc, { color: theme.textMuted }]}>
+                            {m.summary}
+                          </Text>
+                        </View>
+                      ))}
+                    </View>
+                  )}
                   {item.id === 'ranks' && (
                     <View style={styles.winGuideWrap}>
                       <View
@@ -502,6 +594,39 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     fontWeight: '500',
     lineHeight: 18,
+  },
+  modeGuideCard: {
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: 11,
+    gap: 5,
+  },
+  modeGuideTop: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  modeGuideName: {
+    fontSize: 13,
+    fontWeight: '900',
+  },
+  modeGuidePill: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  modeGuidePillText: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.2,
+  },
+  modeGuideDesc: {
+    fontSize: 12,
+    fontWeight: '500',
+    lineHeight: 17,
   },
   liveRankBanner: {
     borderRadius: 10,

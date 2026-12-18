@@ -276,7 +276,7 @@ export default function FriendsTabScreen() {
                   Create Private Room
                 </Text>
                 <Text style={[styles.cardSub, { color: theme.textMuted }]}>
-                  Play live at your own pace, or switch to 10s Blitz.
+                  Unranked · Free forever · Share a 4-letter room code.
                 </Text>
               </View>
             </View>
@@ -372,7 +372,7 @@ export default function FriendsTabScreen() {
                     { color: !isShadow ? theme.p1 : theme.textMuted },
                   ]}
                 >
-                  Classic
+                  Classic (Open ⚡)
                 </Text>
               </Pressable>
               <Pressable
@@ -401,23 +401,35 @@ export default function FriendsTabScreen() {
                     { color: isShadow ? theme.surge : theme.textMuted },
                   ]}
                 >
-                  Shadow Mode
+                  Shadow (Hidden ⚡)
                 </Text>
               </Pressable>
             </View>
 
-            {isShadow && (
-              <View
+            <View
+              style={[
+                styles.shadowNoteBox,
+                {
+                  backgroundColor: theme.bg,
+                  borderColor: isShadow ? theme.surge : theme.border,
+                },
+              ]}
+            >
+              <Text
                 style={[
-                  styles.shadowNoteBox,
-                  { backgroundColor: theme.bg, borderColor: theme.surge },
+                  styles.shadowNoteText,
+                  { color: isShadow ? theme.surge : theme.textMuted },
                 ]}
               >
-                <Text style={[styles.shadowNoteText, { color: theme.surge }]}>
-                  🕶️ Rival’s Energy shows only HIGH / MID / LOW · Exact bids unlock at Match Over.
-                </Text>
-              </View>
-            )}
+                {isShadow
+                  ? mode === 'friend_async'
+                    ? '🕶️ No clock (live or async) · Rival Energy shows HIGH / MID / LOW · Exact bids unlock at Match Over.'
+                    : '🕶️ 10s shot clock per round · Rival Energy shows HIGH / MID / LOW · Exact bids unlock at Match Over.'
+                  : mode === 'friend_async'
+                    ? 'Play live at your own pace (or leave & resume anytime) · Both Energy stacks visible.'
+                    : '10s shot clock per round (auto-passes 0⚡ on timeout) · Both Energy stacks visible.'}
+              </Text>
+            </View>
 
             {busy ? (
               <View style={[styles.busyBtn, { backgroundColor: theme.p1 }]}>

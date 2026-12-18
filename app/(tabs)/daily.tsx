@@ -129,8 +129,19 @@ export default function DailyTabScreen() {
             </View>
           </View>
           <Text style={[styles.heroSub, { color: theme.textMuted }]}>
-            Same board and ❓ Mystery square worldwide. Win with the most Energy left to claim #1.
+            Same 5×5 board and ❓ Mystery square worldwide. Win with the most Energy left to claim #1.
           </Text>
+          <View style={styles.metaPills}>
+            <View style={[styles.metaPill, { backgroundColor: theme.bg, borderColor: theme.border }]}>
+              <Text style={[styles.metaPillText, { color: theme.textMuted }]}>No Timer</Text>
+            </View>
+            <View style={[styles.metaPill, { backgroundColor: theme.bg, borderColor: theme.border }]}>
+              <Text style={[styles.metaPillText, { color: theme.textMuted }]}>Classic Rules</Text>
+            </View>
+            <View style={[styles.metaPill, { backgroundColor: theme.bg, borderColor: theme.border }]}>
+              <Text style={[styles.metaPillText, { color: theme.textMuted }]}>Unranked · Free</Text>
+            </View>
+          </View>
 
           <TactileButton
             label={
@@ -265,6 +276,14 @@ const styles = StyleSheet.create({
   dateBadge: { fontSize: 11, fontWeight: '900', letterSpacing: 0.8 },
   heroTitle: { fontSize: 20, fontWeight: '900' },
   heroSub: { fontSize: 13, lineHeight: 19 },
+  metaPills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  metaPill: {
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  metaPillText: { fontSize: 11, fontWeight: '700' },
   boardSection: { gap: 9 },
   sectionHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   sectionTitle: { fontSize: 11, fontWeight: '800', letterSpacing: 0.8 },

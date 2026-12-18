@@ -343,7 +343,7 @@ export default function PlayTabScreen() {
                 Outbluff a Rival.{'\n'}Connect 4 to Win.
               </Text>
               <Text style={[styles.arenaSub, { color: theme.textMuted }]}>
-                100⚡ secret bids · 5×5 tactical grid
+                10s per round · Affects skill Rating · Classic rules
               </Text>
             </View>
             <MiniBoardEmblem theme={theme} size={layout.isCompact ? 76 : 88} />
@@ -442,7 +442,7 @@ export default function PlayTabScreen() {
                   { color: !practiceShadow ? theme.p1 : theme.textMuted },
                 ]}
               >
-                Classic
+                Classic (Open ⚡)
               </Text>
             </Pressable>
             <Pressable
@@ -471,7 +471,7 @@ export default function PlayTabScreen() {
                   { color: practiceShadow ? theme.surge : theme.textMuted },
                 ]}
               >
-                Shadow Mode
+                Shadow (Hidden ⚡)
               </Text>
             </Pressable>
           </View>
