@@ -92,7 +92,7 @@ const FAQ_ITEMS: readonly FaqItem[] = [
     icon: 'people-outline',
     question: 'How do Private Friend Rooms work?',
     answer:
-      'Open the Friends tab, pick Play Live (10s per round) or Take Turns (24h per round), and tap Create Invite Room. Share the 4-letter code or invite link—the match begins the moment your friend joins. When the game ends, tap Rematch for an instant 1-tap rematch with the same friend—no new room code needed. Friend Rooms are free forever.',
+      'Open the Friends tab, pick No Timer (default—play live at your own pace or come back anytime) or Blitz (10s per round), and tap Create Invite Room. Share the 4-letter code or invite link—the match begins the moment your friend joins. When the game ends, tap Rematch for an instant 1-tap rematch with the same friend—no new room code needed. Friend Rooms are free forever.',
   },
   {
     id: 'dare',

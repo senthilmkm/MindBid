@@ -42,8 +42,8 @@ describe('MindBid Match History Helpers Regression (100% Coverage)', () => {
   test('formatModeLabel covers every GameMode cleanly', () => {
     expect(formatModeLabel('ranked')).toBe('Ranked Online');
     expect(formatModeLabel('ranked_bot')).toBe('Ranked AI');
-    expect(formatModeLabel('friend_live')).toBe('Friend Live');
-    expect(formatModeLabel('friend_async')).toBe('Take Turns (24h)');
+    expect(formatModeLabel('friend_live')).toBe('Friend Blitz (10s)');
+    expect(formatModeLabel('friend_async')).toBe('Friend (No Timer)');
     expect(formatModeLabel('daily')).toBe('Daily Duel');
     expect(formatModeLabel('tutorial')).toBe('Tutorial');
     expect(formatModeLabel('practice')).toBe('Practice AI');

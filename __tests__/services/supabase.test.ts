@@ -150,9 +150,13 @@ describe('MindBid Supabase Service Regression (100% Coverage)', () => {
   });
 
   test('RPC wrappers handle success and errors across room, matchmaking, bid, timeout, daily, and bot result', async () => {
-    // createFriendRoom default & explicit & errors
+    // createFriendRoom default (friend_async / No Timer) & explicit & errors
     mockRpc.mockResolvedValueOnce({ data: { id: 'm1', room_code: 'ABCD' }, error: null });
     expect((await createFriendRoom()).room_code).toBe('ABCD');
+    expect(mockRpc).toHaveBeenLastCalledWith('create_friend_room', { p_mode: 'friend_async' });
+    mockRpc.mockResolvedValueOnce({ data: { id: 'm2', room_code: 'BLTZ' }, error: null });
+    expect((await createFriendRoom('friend_live')).room_code).toBe('BLTZ');
+    expect(mockRpc).toHaveBeenLastCalledWith('create_friend_room', { p_mode: 'friend_live' });
     mockRpc.mockResolvedValueOnce({ data: null, error: { message: 'room err' } });
     await expect(createFriendRoom('friend_async')).rejects.toThrow('room err');
     mockRpc.mockResolvedValueOnce({ data: null, error: null });

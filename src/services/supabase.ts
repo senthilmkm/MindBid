@@ -139,7 +139,7 @@ export async function deleteMyAccount(): Promise<void> {
 }
 
 export async function createFriendRoom(
-  mode: 'friend_live' | 'friend_async' = 'friend_live'
+  mode: 'friend_live' | 'friend_async' = 'friend_async'
 ): Promise<MatchRow> {
   const { data, error } = await supabase.rpc('create_friend_room', { p_mode: mode });
   if (error || !data) throw new Error(error?.message ?? 'Could not create room');

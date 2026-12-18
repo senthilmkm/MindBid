@@ -114,9 +114,9 @@ export function formatModeLabel(mode: GameMode): string {
     case 'ranked_bot':
       return 'Ranked AI';
     case 'friend_live':
-      return 'Friend Live';
+      return 'Friend Blitz (10s)';
     case 'friend_async':
-      return 'Take Turns (24h)';
+      return 'Friend (No Timer)';
     case 'daily':
       return 'Daily Duel';
     case 'tutorial':

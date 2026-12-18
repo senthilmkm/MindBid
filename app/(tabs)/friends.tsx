@@ -31,7 +31,7 @@ export default function FriendsTabScreen() {
   const loadOnlineMatch = useMatchStore((s) => s.loadOnlineMatch);
   const startLocalMatch = useMatchStore((s) => s.startLocalMatch);
 
-  const [mode, setMode] = useState<'friend_live' | 'friend_async'>('friend_live');
+  const [mode, setMode] = useState<'friend_async' | 'friend_live'>('friend_async');
   const [joinCode, setJoinCode] = useState('');
   const [dareExpanded, setDareExpanded] = useState(false);
   const [dareInput, setDareInput] = useState('');
@@ -242,7 +242,7 @@ export default function FriendsTabScreen() {
                     >
                       {m.status === 'waiting'
                         ? 'Waiting for friend to join...'
-                        : `Round ${m.current_round} / 25 · ${m.mode === 'friend_async' ? 'Take Turns (24h)' : 'Play Live'}`}
+                        : `Round ${m.current_round} / 25 · ${m.mode === 'friend_async' ? 'No Timer' : 'Blitz (10s)'}`}
                     </Text>
                   </View>
                   <Text style={[styles.resumeText, { color: theme.surge, flexShrink: 0 }]}>
@@ -274,42 +274,12 @@ export default function FriendsTabScreen() {
                   Create Private Room
                 </Text>
                 <Text style={[styles.cardSub, { color: theme.textMuted }]}>
-                  Pick your pace and share your 4-letter code.
+                  Play live at your own pace, or switch to 10s Blitz.
                 </Text>
               </View>
             </View>
 
             <View style={styles.modeToggle}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setMode('friend_live')}
-                style={({ pressed }) => [
-                  styles.modeBtn,
-                  {
-                    backgroundColor:
-                      mode === 'friend_live' ? theme.surfaceElevated : theme.bg,
-                    borderColor: mode === 'friend_live' ? theme.p1 : theme.border,
-                    opacity: pressed ? 0.78 : 1,
-                  },
-                ]}
-              >
-                <Ionicons
-                  name="flash"
-                  size={14}
-                  color={mode === 'friend_live' ? theme.p1 : theme.textMuted}
-                />
-                <Text
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.82}
-                  style={[
-                    styles.modeBtnText,
-                    { color: mode === 'friend_live' ? theme.p1 : theme.textMuted },
-                  ]}
-                >
-                  Play Live (10s)
-                </Text>
-              </Pressable>
               <Pressable
                 accessibilityRole="button"
                 onPress={() => setMode('friend_async')}
@@ -337,7 +307,37 @@ export default function FriendsTabScreen() {
                     { color: mode === 'friend_async' ? theme.p1 : theme.textMuted },
                   ]}
                 >
-                  Take Turns (24h)
+                  No Timer
+                </Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setMode('friend_live')}
+                style={({ pressed }) => [
+                  styles.modeBtn,
+                  {
+                    backgroundColor:
+                      mode === 'friend_live' ? theme.surfaceElevated : theme.bg,
+                    borderColor: mode === 'friend_live' ? theme.p1 : theme.border,
+                    opacity: pressed ? 0.78 : 1,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name="flash"
+                  size={14}
+                  color={mode === 'friend_live' ? theme.p1 : theme.textMuted}
+                />
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.82}
+                  style={[
+                    styles.modeBtnText,
+                    { color: mode === 'friend_live' ? theme.p1 : theme.textMuted },
+                  ]}
+                >
+                  Blitz (10s)
                 </Text>
               </Pressable>
             </View>
