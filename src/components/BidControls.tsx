@@ -16,6 +16,9 @@ interface BidControlsProps {
   disabled: boolean;
   compact?: boolean;
   autoPass?: boolean;
+  showClock?: boolean;
+  secondsLeft?: number;
+  maxSeconds?: number;
   onToggleAutoPass?: () => void;
   onChangeBid: (value: number) => void;
   onLockBid: () => void;
@@ -29,6 +32,9 @@ export function BidControls({
   disabled,
   compact = false,
   autoPass = false,
+  showClock = false,
+  secondsLeft = 10,
+  maxSeconds = 10,
   onToggleAutoPass,
   onChangeBid,
   onLockBid,
@@ -36,6 +42,16 @@ export function BidControls({
 }: BidControlsProps) {
   const trackWidthRef = useRef(200);
   const remainingAfter = Math.max(0, myEnergy - currentBid);
+  const displaySeconds = Math.max(0, Math.min(maxSeconds, secondsLeft));
+  const clockPct =
+    maxSeconds > 0 ? Math.min(100, Math.max(0, (displaySeconds / maxSeconds) * 100)) : 0;
+  const isUrgent = showClock && displaySeconds <= 3;
+  const isWarning = showClock && displaySeconds > 3 && displaySeconds <= 5;
+  const clockColor = isUrgent
+    ? theme.danger
+    : isWarning
+      ? theme.activeBid
+      : theme.p1;
   const presets = [
     { label: '0 Pass', value: 0 },
     { label: '5', value: 5 },
@@ -66,9 +82,22 @@ export function BidControls({
         style={[
           styles.card,
           compact && styles.cardCompact,
-          { backgroundColor: theme.surface, borderColor: theme.border },
+          {
+            backgroundColor: theme.surface,
+            borderColor: isUrgent && !locked ? theme.danger : theme.border,
+          },
         ]}
       >
+        {showClock && (
+          <View style={[styles.clockBarTrack, { backgroundColor: theme.bg }]}>
+            <View
+              style={[
+                styles.clockBarFill,
+                { width: `${clockPct}%`, backgroundColor: clockColor },
+              ]}
+            />
+          </View>
+        )}
         <View style={styles.headerRow}>
           <Text
             numberOfLines={1}
@@ -76,9 +105,29 @@ export function BidControls({
           >
             OUT OF ENERGY (0⚡)
           </Text>
-          <Text numberOfLines={1} style={[styles.subText, { color: theme.textMuted }]}>
-            Only 0⚡ pass available
-          </Text>
+          {showClock ? (
+            <View
+              style={[
+                styles.inlineClockBadge,
+                {
+                  borderColor: clockColor,
+                  backgroundColor: isUrgent
+                    ? 'rgba(239,68,68,0.18)'
+                    : isWarning
+                      ? 'rgba(245,158,11,0.16)'
+                      : theme.bg,
+                },
+              ]}
+            >
+              <Text style={[styles.inlineClockText, { color: clockColor }]}>
+                ⏱ {displaySeconds}s
+              </Text>
+            </View>
+          ) : (
+            <Text numberOfLines={1} style={[styles.subText, { color: theme.textMuted }]}>
+              Only 0⚡ pass available
+            </Text>
+          )}
         </View>
 
         <View style={styles.zeroActionsRow}>
@@ -145,24 +194,63 @@ export function BidControls({
       style={[
         styles.card,
         compact && styles.cardCompact,
-        { backgroundColor: theme.surface, borderColor: theme.border },
+        {
+          backgroundColor: theme.surface,
+          borderColor: isUrgent && !locked ? theme.danger : theme.border,
+        },
       ]}
     >
+      {showClock && (
+        <View style={[styles.clockBarTrack, { backgroundColor: theme.bg }]}>
+          <View
+            style={[
+              styles.clockBarFill,
+              { width: `${clockPct}%`, backgroundColor: clockColor },
+            ]}
+          />
+        </View>
+      )}
       <View style={styles.headerRow}>
         <Text
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.85}
-          style={[styles.title, { color: theme.text, flexShrink: 1 }]}
+          style={[
+            styles.title,
+            { color: isUrgent && !locked ? theme.danger : theme.text, flexShrink: 1 },
+          ]}
         >
-          SECRET BID · BOTH SPEND
+          {isUrgent && !locked
+            ? `⏱ HURRY! ${displaySeconds}s OR AUTO-PASS`
+            : 'SECRET BID · BOTH SPEND'}
         </Text>
-        <Text
-          numberOfLines={1}
-          style={[styles.subText, { color: theme.textMuted }]}
-        >
-          {remainingAfter}⚡ left after bid
-        </Text>
+        <View style={styles.headerRight}>
+          {showClock && (
+            <View
+              style={[
+                styles.inlineClockBadge,
+                {
+                  borderColor: clockColor,
+                  backgroundColor: isUrgent
+                    ? 'rgba(239,68,68,0.18)'
+                    : isWarning
+                      ? 'rgba(245,158,11,0.16)'
+                      : theme.bg,
+                },
+              ]}
+            >
+              <Text maxFontSizeMultiplier={1.15} style={[styles.inlineClockText, { color: clockColor }]}>
+                ⏱ {displaySeconds}s
+              </Text>
+            </View>
+          )}
+          <Text
+            numberOfLines={1}
+            style={[styles.subText, { color: theme.textMuted }]}
+          >
+            {remainingAfter}⚡ left
+          </Text>
+        </View>
       </View>
 
       {/* Pure RN Interactive Energy Scrubber + 44pt Apple HIG -1/+1 Steppers */}
@@ -329,10 +417,16 @@ export function BidControls({
           ]}
         >
           {locked
-            ? 'LOCKED ✓  WAITING FOR RIVAL...'
+            ? showClock
+              ? `LOCKED ✓  WAITING FOR RIVAL (${displaySeconds}s)`
+              : 'LOCKED ✓  WAITING FOR RIVAL...'
             : currentBid === 0
-              ? 'PASS ROUND (BID 0 ⚡)'
-              : `LOCK SECRET BID (${currentBid} ⚡)`}
+              ? showClock && displaySeconds <= 5
+                ? `PASS ROUND (0 ⚡) · ${displaySeconds}s`
+                : 'PASS ROUND (BID 0 ⚡)'
+              : showClock && displaySeconds <= 5
+                ? `LOCK BID (${currentBid} ⚡) · ${displaySeconds}s`
+                : `LOCK SECRET BID (${currentBid} ⚡)`}
         </Text>
       </Pressable>
     </View>
@@ -342,20 +436,48 @@ export function BidControls({
 const styles = StyleSheet.create({
   card: {
     borderRadius: 16,
-    borderWidth: 1,
+    borderWidth: 1.5,
     padding: 12,
     gap: 10,
+    overflow: 'hidden',
   },
   cardCompact: {
     borderRadius: 14,
     padding: 10,
     gap: 7,
   },
+  clockBarTrack: {
+    height: 5,
+    borderRadius: 999,
+    overflow: 'hidden',
+    width: '100%',
+  },
+  clockBarFill: {
+    height: '100%',
+    borderRadius: 999,
+  },
   headerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: 8,
+  },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexShrink: 0,
+  },
+  inlineClockBadge: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 7,
+    borderWidth: 1.2,
+  },
+  inlineClockText: {
+    fontSize: 12,
+    fontWeight: '900',
+    fontVariant: ['tabular-nums'],
   },
   title: {
     fontSize: 12,

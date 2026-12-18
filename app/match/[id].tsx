@@ -33,6 +33,7 @@ import {
   getNextOpenTileIndex,
   getOnlineQuotaStatus,
   indexToCoord,
+  LIVE_ROUND_SECONDS,
   QUICK_REACTIONS,
 } from '../../src/engine';
 import { soundFx } from '../../src/services/sound';
@@ -296,6 +297,14 @@ export default function MatchArenaScreen() {
     !waitingForFriend &&
     engine.status === 'active' &&
     (mode === 'ranked' || mode === 'ranked_bot' || mode === 'friend_live');
+  const displaySecondsLeft = Math.max(0, Math.min(LIVE_ROUND_SECONDS, secondsLeft));
+  const clockUrgent = showClock && displaySecondsLeft <= 3;
+  const clockWarning = showClock && displaySecondsLeft > 3 && displaySecondsLeft <= 5;
+  const clockAccent = clockUrgent
+    ? theme.danger
+    : clockWarning
+      ? theme.activeBid
+      : theme.p1;
 
   const reactionLabel = lastReaction
     ? QUICK_REACTIONS.find((r) => r.id === lastReaction.reactionId)?.label
@@ -669,31 +678,43 @@ export default function MatchArenaScreen() {
               </Pressable>
             ) : (
               <>
-                {showClock && (
+                {showClock ? (
                   <View
+                    accessibilityLabel={`${displaySecondsLeft} seconds left`}
                     style={[
                       styles.clockPill,
                       {
-                        backgroundColor:
-                          secondsLeft <= 3
-                            ? 'rgba(239,68,68,0.22)'
-                            : theme.surface,
-                        borderColor:
-                          secondsLeft <= 3 ? theme.danger : theme.border,
+                        backgroundColor: clockUrgent
+                          ? 'rgba(239,68,68,0.22)'
+                          : clockWarning
+                            ? 'rgba(245,158,11,0.18)'
+                            : theme.surfaceElevated,
+                        borderColor: clockAccent,
                       },
                     ]}
                   >
                     <Text
                       maxFontSizeMultiplier={1.15}
-                      style={[
-                        styles.clockText,
-                        { color: secondsLeft <= 3 ? theme.danger : theme.text },
-                      ]}
+                      style={[styles.clockText, { color: clockAccent }]}
                     >
-                      ⏱ {secondsLeft}s
+                      ⏱ {displaySecondsLeft}s
                     </Text>
                   </View>
-                )}
+                ) : !waitingForFriend && engine.status === 'active' ? (
+                  <View
+                    style={[
+                      styles.noClockPill,
+                      { backgroundColor: theme.surface, borderColor: theme.border },
+                    ]}
+                  >
+                    <Text
+                      maxFontSizeMultiplier={1.1}
+                      style={[styles.noClockText, { color: theme.textMuted }]}
+                    >
+                      No Timer
+                    </Text>
+                  </View>
+                ) : null}
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Toggle sound"
@@ -885,7 +906,8 @@ export default function MatchArenaScreen() {
             ]}
           >
             <Text style={[styles.waitEyebrow, { color: isShadow ? theme.surge : theme.p1 }]}>
-              {isShadow ? '🕶️ SHADOW ROOM · WAITING FOR FRIEND' : 'WAITING FOR FRIEND TO JOIN'}
+              {isShadow ? '🕶️ SHADOW ROOM' : 'PRIVATE ROOM'} ·{' '}
+              {mode === 'friend_live' ? 'BLITZ 10s' : 'NO TIMER'}
             </Text>
             <Text
               numberOfLines={1}
@@ -1133,6 +1155,9 @@ export default function MatchArenaScreen() {
             disabled={engine.status !== 'active'}
             compact={layout.isCompact}
             autoPass={autoPassAtZero}
+            showClock={showClock}
+            secondsLeft={displaySecondsLeft}
+            maxSeconds={LIVE_ROUND_SECONDS}
             onToggleAutoPass={() => setAutoPassAtZero((v) => !v)}
             onChangeBid={setBid}
             onLockBid={() => void lockMyBid(profile.id)}
@@ -1579,12 +1604,19 @@ const styles = StyleSheet.create({
   roomTag: { fontSize: 11, fontWeight: '800' },
   topRight: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 0 },
   clockPill: {
-    paddingHorizontal: 8,
+    paddingHorizontal: 10,
     paddingVertical: 5,
+    borderRadius: 9,
+    borderWidth: 1.5,
+  },
+  clockText: { fontSize: 14, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  noClockPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
     borderRadius: 8,
     borderWidth: 1,
   },
-  clockText: { fontSize: 12, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  noClockText: { fontSize: 11, fontWeight: '700' },
   soundBtn: {
     width: 44,
     height: 44,
