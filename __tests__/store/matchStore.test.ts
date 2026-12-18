@@ -800,16 +800,42 @@ describe('MindBid Match Store — Local & Online Multiplayer Regression (100% Co
     );
     expect(useMatchStore.getState().isShadow).toBe(true);
 
-    // Syncing a row with explicit is_shadow: false updates isShadow cleanly
+    // Syncing a row with lower energy clamps currentBid even when roundJustResolved is false
+    useMatchStore.setState({ currentBid: 25 });
     useMatchStore.getState().syncOnlineMatchRow(
       makeMatchRow({
         id: 'match-shadow-1',
         mode: 'friend_async',
         current_round: 2,
+        p1_energy: 5,
         is_shadow: false,
       }),
       'u1'
     );
     expect(useMatchStore.getState().isShadow).toBe(false);
+    expect(useMatchStore.getState().currentBid).toBe(5);
+
+    // Local ranked_bot shot clock pauses while RevealOverlay is visible
+    useMatchStore.getState().startLocalMatch({
+      mode: 'ranked_bot',
+      myName: 'Me',
+      personality: 'steady',
+      seed: 6161,
+    });
+    useMatchStore.setState({
+      secondsLeft: 10,
+      revealQueue: {
+        round: 1,
+        tileIndex: 12,
+        coord: 'C3',
+        p1Bid: 10,
+        p2Bid: 5,
+        winner: 1,
+        tag: 'NORMAL',
+        surgeWon: false,
+      },
+    });
+    useMatchStore.getState().tickTimer();
+    expect(useMatchStore.getState().secondsLeft).toBe(10);
   });
 });

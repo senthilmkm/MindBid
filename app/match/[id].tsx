@@ -46,6 +46,7 @@ export default function MatchArenaScreen() {
   const router = useRouter();
 
   const theme = useAppStore((s) => s.getTheme());
+  const authReady = useAppStore((s) => s.authReady);
   const profile = useAppStore((s) => s.profile);
   const currentWinStreak = useAppStore((s) => s.currentWinStreak);
   const soundEnabled = useAppStore((s) => s.soundEnabled);
@@ -167,7 +168,9 @@ export default function MatchArenaScreen() {
   useEffect(() => {
     const sub = AppState.addEventListener('change', (nextState) => {
       if (nextState === 'active' && isOnline && matchId) {
-        void loadOnlineMatch(matchId, profile.id, profile.username);
+        void loadOnlineMatch(matchId, profile.id, profile.username).catch(() => {
+          // Transient offline resume — next poll or Realtime event will recover
+        });
       }
     });
     return () => sub.remove();
@@ -175,6 +178,7 @@ export default function MatchArenaScreen() {
 
   // Direct UUID route load guard (if user navigated directly via notification/deep link)
   useEffect(() => {
+    if (!authReady) return;
     const paramId = typeof id === 'string' ? id : '';
     const isUuid = /^[0-9a-f-]{36}$/i.test(paramId);
     if (isUuid && matchId !== paramId) {
@@ -182,7 +186,7 @@ export default function MatchArenaScreen() {
         router.replace('/');
       });
     }
-  }, [id, matchId, profile.id, profile.username, loadOnlineMatch, router]);
+  }, [authReady, id, matchId, profile.id, profile.username, loadOnlineMatch, router]);
 
   // Clean up on unmount
   useEffect(() => {

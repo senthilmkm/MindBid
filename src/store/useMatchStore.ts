@@ -505,9 +505,7 @@ export const useMatchStore = create<MatchStoreState>((set, get) => ({
       engine: nextEngine,
       myLocked: mySlot === 1 ? row.p1_locked : row.p2_locked,
       opponentLocked: nextOppLocked,
-      currentBid: roundJustResolved
-        ? Math.min(prev.currentBid, myEnergy)
-        : prev.currentBid,
+      currentBid: Math.min(prev.currentBid, myEnergy),
       roundDeadlineIso: row.round_deadline,
       secondsLeft: row.round_deadline
         ? Math.max(0, Math.ceil((new Date(row.round_deadline).getTime() - Date.now()) / 1000))
@@ -687,7 +685,7 @@ export const useMatchStore = create<MatchStoreState>((set, get) => ({
       if (now >= deadlineMs + 1200) {
         void get().handleShotClockExpired(myUserId);
       }
-    } else if (!s.isOnline && s.mode === 'ranked_bot') {
+    } else if (!s.isOnline && s.mode === 'ranked_bot' && s.revealQueue === null) {
       const next = Math.max(0, s.secondsLeft - 1);
       set({ secondsLeft: next });
       if (next === 0 && !s.myLocked) {
