@@ -23,6 +23,7 @@ import { useAppStore } from '../src/store/useAppStore';
 
 function formatTimeShort(iso: string): string {
   const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
   return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 }
 
@@ -344,11 +345,15 @@ export default function MatchHistoryScreen() {
                         {formatModeLabel(item.mode, item.isShadow)} · {item.myTiles}–{item.oppTiles}{' '}
                         squares · {item.myEnergyLeft}⚡ left
                       </Text>
-                      {item.winReason === '4_in_a_row' && (
+                      {item.winReason === '4_in_a_row' ? (
                         <Text style={[styles.reasonTag, { color: theme.p1 }]}>
                           4-in-a-Row
                         </Text>
-                      )}
+                      ) : item.winReason === 'forfeit' ? (
+                        <Text style={[styles.reasonTag, { color: theme.textMuted }]}>
+                          Forfeit
+                        </Text>
+                      ) : null}
                     </View>
 
                     {item.biggestBaitEnergy >= 8 && (

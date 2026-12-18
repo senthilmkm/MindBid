@@ -123,7 +123,7 @@ export default function FriendsTabScreen() {
     // Standard 4-letter Private Friend Room code
     const cleaned = joinInput.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
     if (cleaned.length !== 4) {
-      setError('Enter a 4-letter room code (e.g. K7MP), or paste a friend’s MB- Board Dare.');
+      setError('Enter a 4-letter room code (e.g. K7MP), or paste a friend’s dare link.');
       codeInputRef.current?.focus();
       return;
     }
@@ -220,10 +220,10 @@ export default function FriendsTabScreen() {
 
   const createBtnLabel = isShadow
     ? blitzClock
-      ? 'Create Shadow Blitz Room'
+      ? 'Create Shadow Room (10s)'
       : 'Create Shadow Room'
     : blitzClock
-      ? 'Create 10s Blitz Room'
+      ? 'Create Timed Room (10s)'
       : 'Create Private Room';
 
   return (
@@ -254,7 +254,7 @@ export default function FriendsTabScreen() {
               Friends
             </Text>
             <Text style={[styles.sub, { color: theme.textMuted }]}>
-              Free, unranked private duels using a 4-letter room code
+              Play a friend free — live or at your own pace
             </Text>
           </View>
 
@@ -323,7 +323,7 @@ export default function FriendsTabScreen() {
                         >
                           {m.status === 'waiting'
                             ? `Waiting for friend to join...${m.is_shadow ? ' · Shadow' : ''}`
-                            : `Round ${m.current_round} / 25 · ${m.mode === 'friend_async' ? 'No Timer' : 'Blitz (10s)'}${m.is_shadow ? ' · Shadow' : ''}`}
+                            : `Round ${m.current_round} / 25 · ${m.mode === 'friend_async' ? 'No Timer' : '10s Timer'}${m.is_shadow ? ' · Shadow' : ''}`}
                         </Text>
                       </View>
                       <Text style={[styles.resumeText, { color: theme.surge, flexShrink: 0 }]}>
@@ -454,10 +454,10 @@ export default function FriendsTabScreen() {
                         { color: blitzClock ? theme.activeBid : theme.text },
                       ]}
                     >
-                      10s Shot Clock
+                      10s Turn Timer
                     </Text>
                     <Text style={[styles.optionSub, { color: theme.textMuted }]}>
-                      Off = No Timer (play live or anytime)
+                      Off = No Timer (take your time)
                     </Text>
                   </View>
                 </Pressable>
@@ -516,7 +516,7 @@ export default function FriendsTabScreen() {
                   Join a Friend
                 </Text>
                 <Text style={[styles.cardSub, { color: theme.textMuted }]}>
-                  Enter a 4-letter room code, or paste an MB- Board Dare.
+                  Enter a 4-letter room code, or paste a friend’s dare link.
                 </Text>
               </View>
             </View>

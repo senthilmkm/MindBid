@@ -45,45 +45,45 @@ const GAME_MODE_ROWS: readonly {
 }[] = [
   {
     name: 'Online Ranked 1v1',
-    badge: '10s Clock · Affects Rating',
+    badge: '10s Timer · Affects Rating',
     color: '#38BDF8',
     summary:
-      'Live matchmaking near your skill Rating (classic open Energy). 3 free matches/day, unlimited with Lifetime Pass.',
+      'Matches you with a rival near your Rating (or a tough, fair Ranked AI after 10s so you never wait). 3 free games/day, unlimited with Lifetime Pass.',
   },
   {
     name: 'Private Friend Rooms',
-    badge: 'No Timer or 10s Blitz · Free',
+    badge: 'No Timer or 10s Timer · Free',
     color: '#22C55E',
     summary:
-      'Share a 4-letter code to duel a friend live or at your own pace. Supports Classic or Shadow Mode + 1-Tap Rematch. Unranked.',
+      'Share a 4-letter code or clickable invite link to duel a friend live or at your own pace. Supports Shadow Mode, 1-Tap Rematch, and Head-to-Head Series tracking. Unranked.',
   },
   {
-    name: 'Shadow Mode (Hidden Stack)',
+    name: 'Shadow Mode (Hidden Energy)',
     badge: 'Practice AI & Friend Rooms',
     color: '#2DD4BF',
     summary:
-      'Rival Energy shows only a rough HIGH / MID / LOW / 0⚡ gauge and round bids stay hidden until Match Over.',
+      'Rival Energy shows only a rough HIGH / MID / LOW / 0⚡ gauge and exact bids stay hidden until the match ends.',
   },
   {
-    name: 'Daily Mind Duel',
+    name: 'Daily Duel',
     badge: 'No Timer · Global Board · Free',
     color: '#F59E0B',
     summary:
-      'One shared 5×5 board worldwide every day vs. the Daily Master. Your 1st run posts to today’s leaderboard. Unranked.',
+      'One shared 5×5 board worldwide every day vs. the Daily Master. Your 1st game posts to today’s leaderboard and builds your 🔥 Daily Streak. Unranked.',
   },
   {
     name: 'Practice vs. AI',
     badge: 'Offline · No Timer · Free',
     color: '#A855F7',
     summary:
-      'Unlimited offline games vs. Steady (Beginner), Bluffer (0⚡ Baits), or Shark (Hard AI) in Classic or Shadow Mode. Unranked.',
+      'Unlimited offline games vs. Steady (Easy), Bluffer (Tricky), or Shark (Hard) in Classic or Shadow Mode. Unranked.',
   },
   {
-    name: 'Board Dares (MB- Links)',
+    name: 'Board Dares',
     badge: 'Same Exact Board · Free',
     color: '#FB7185',
     summary:
-      'After winning solo, send a dare link so a friend plays your exact 5×5 order (Classic or Shadow) and tries to beat your Energy left.',
+      'After winning solo, send a clickable dare link so a friend plays your exact 5×5 board order (Classic or Shadow) and tries to beat your leftover Energy.',
   },
 ];
 
@@ -149,35 +149,35 @@ const FAQ_ITEMS: readonly FaqItem[] = [
     icon: 'people-outline',
     question: 'How do Private Friend Rooms work?',
     answer:
-      'Open the Friends tab, optionally switch on Shadow Mode or the 10s Shot Clock (No Timer & Classic are on by default), and tap Create Private Room. Share the 4-letter code or invite link—the match begins the moment your friend joins. When the game ends, tap Rematch for an instant 1-tap rematch with the same friend. Friend Rooms are free forever.',
+      'Open the Friends tab, optionally turn on Shadow Mode or the 10s Turn Timer (No Timer & Classic are on by default), and tap Create Private Room. Share the 4-letter code or clickable invite link—the game begins the instant your friend joins. After a game, tap Rematch for an instant rematch and track your Head-to-Head Series score (You W–L) across games. Need to clear an old room? Tap the ✕ button on any room in the Friends tab to cancel a waiting room or leave an active match. Friend Rooms are free forever.',
   },
   {
     id: 'shadow',
     icon: 'eye-off-outline',
     question: 'What is Shadow Mode (Hidden Energy)?',
     answer:
-      'In Shadow Mode (available in Practice vs. AI and Private Friend Rooms), your rival’s exact Energy and round bids stay hidden during the match! Instead of exact numbers, you only see a rough HIGH / MID / LOW / 0⚡ gauge and non-numeric reveals (like Close Call! or Exact Tie). The moment the match ends, tap "Reveal All Hidden Bids" to uncover every secret bid from the entire game.',
+      'In Shadow Mode (available in Practice vs. AI and Private Friend Rooms), your rival’s exact Energy and round bids stay hidden while you play! Instead of exact numbers, you only see a rough HIGH / MID / LOW / 0⚡ gauge and reveals like Close Call! or Exact Tie. Once the match ends, tap "Reveal All Hidden Bids" to see every secret bid from the entire game.',
   },
   {
     id: 'dare',
     icon: 'flame-outline',
     question: 'What is "Dare a Friend (Same Board)"?',
     answer:
-      'After winning any Practice, Daily Duel, or Ranked AI match, tap "Dare a Friend (Same Board)" on the Match Over screen to share a short MB- dare link and code. Your friend plays the exact same 5×5 square order, Mystery Square, and opponent (including Shadow Mode if you won in Shadow!) to see if they can win with even more Energy left than you.',
+      'After winning any Practice, Daily Duel, or Ranked AI match, tap "Dare a Friend (Same Board)" on the Match Over screen to share a clickable dare link. Your friend plays the exact same 5×5 square order, Mystery Square, and AI rival (including Shadow Mode if you won in Shadow!) to see if they can win with even more Energy left than you.',
   },
   {
     id: 'daily',
     icon: 'trophy-outline',
-    question: 'How does Daily Duel work?',
+    question: 'How do Daily Duel & Daily Streaks work?',
     answer:
-      'Every day at midnight UTC, every player worldwide gets the exact same 5×5 board order and Mystery square against the Daily Master. Your 1st completed run of the day posts to today’s global leaderboard (ranked by Win, then most Energy left). You can replay anytime for practice.',
+      'Every day at midnight UTC, every player worldwide gets the exact same 5×5 board order and Mystery Square against the Daily Master. Your 1st completed game of the day posts to today’s global leaderboard (ranked by Win, then most Energy left) and builds your 🔥 Daily Streak on consecutive days. You can replay anytime for practice.',
   },
   {
     id: 'ranks',
     icon: 'shield-checkmark-outline',
-    question: 'How do I increase my Rating, Ranks & Win Streaks?',
+    question: 'How do Rating, Ranks & Win Streaks work?',
     answer:
-      'Only Online Ranked 1v1 ("Play Online Now") changes your Rating. Practice vs. AI, Daily Duel, and Private Friend Rooms are unranked so you can play freely without risking your Rating. Winning against someone near your Rating earns roughly +14 to +18 Rating (even more if they are rated higher than you). Winning games in a row also builds your live Win Streak (draws keep it; losses reset it while saving your Best Streak).',
+      'Only Online Ranked 1v1 ("Play Online Now") changes your Rating and Ranked W–L record. Practice vs. AI, Daily Duel, and Private Friend Rooms are unranked so you can play freely without risking your Rating. Winning against someone near your Rating earns roughly +14 to +18 Rating (more if they are rated higher). Winning 2+ games in a row builds your 🔥 Win Streak and brings out tougher Ranked rivals!',
   },
   {
     id: 'lifetime',
@@ -361,7 +361,7 @@ export default function FaqScreen() {
                       >
                         <Text style={[styles.tiebreakRow, { color: theme.text }]}>
                           <Text style={{ fontWeight: '900', color: theme.p1 }}>2. Most Squares: </Text>
-                          Player with more owned squares wins (e.g. 9 sqs vs 7 sqs).
+                          Player with more owned squares wins (e.g. 9 vs 7 squares).
                         </Text>
                         <Text style={[styles.tiebreakRow, { color: theme.text }]}>
                           <Text style={{ fontWeight: '900', color: theme.activeBid }}>3. Energy Tiebreaker: </Text>

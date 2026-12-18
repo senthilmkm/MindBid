@@ -292,14 +292,18 @@ export function formatShareCard(params: ShareCardParams): string {
     seriesLine = null,
   } = params;
 
+  const safeRounds = Math.max(1, roundsPlayed);
+  const roundWord = safeRounds === 1 ? 'round' : 'rounds';
   const outcomeLine =
     winnerSlot === mySlot
       ? winReason === '4_in_a_row'
-        ? `🏆 Won by 4-in-a-Row in ${roundsPlayed} rounds (${myEnergyLeft}⚡ left)`
-        : `🏆 Victory in ${roundsPlayed} rounds (${myEnergyLeft}⚡ left)`
+        ? `🏆 Won by 4-in-a-Row in ${safeRounds} ${roundWord} (${myEnergyLeft}⚡ left)`
+        : winReason === 'forfeit'
+          ? `🏆 Won by forfeit (${myEnergyLeft}⚡ left)`
+          : `🏆 Victory in ${safeRounds} ${roundWord} (${myEnergyLeft}⚡ left)`
       : winnerSlot === null
-        ? `🤝 Exact Draw after ${roundsPlayed} rounds`
-        : `⚔️ Defeat in ${roundsPlayed} rounds — Rematch me!`;
+        ? `🤝 Exact Draw after ${safeRounds} ${roundWord}`
+        : `⚔️ Defeat in ${safeRounds} ${roundWord} — Rematch me!`;
 
   const rows: string[] = [];
   for (let r = 0; r < BOARD_SIZE; r++) {

@@ -142,7 +142,7 @@ describe('MindBid Engine — Scoring, Bluff Tags, ELO & Share Card Regression (1
     expect(cardDraw).toContain('Exact Draw');
     expect(cardDraw).not.toContain('Biggest Bait');
 
-    // 4. Defeat + null bluff
+    // 4. Defeat + null bluff + singular 1 round + forfeit victory
     const cardLoss = formatShareCard({
       title: 'vs Shark',
       board,
@@ -154,6 +154,30 @@ describe('MindBid Engine — Scoring, Bluff Tags, ELO & Share Card Regression (1
       biggestBluff: null,
     });
     expect(cardLoss).toContain('Defeat in 9 rounds');
+
+    const cardForfeit = formatShareCard({
+      title: 'vs Friend',
+      board,
+      mySlot: 1,
+      winnerSlot: 1,
+      winReason: 'forfeit',
+      myEnergyLeft: 100,
+      roundsPlayed: 0,
+      biggestBluff: null,
+    });
+    expect(cardForfeit).toContain('Won by forfeit (100⚡ left)');
+
+    const cardOneRound = formatShareCard({
+      title: 'vs Friend',
+      board,
+      mySlot: 1,
+      winnerSlot: 2,
+      winReason: 'forfeit',
+      myEnergyLeft: 100,
+      roundsPlayed: 1,
+      biggestBluff: null,
+    });
+    expect(cardOneRound).toContain('Defeat in 1 round');
   });
 
   test('getMatchAwardTitle assigns all Mind-Reader titles across Victory, Draw, and Defeat for both slots', () => {

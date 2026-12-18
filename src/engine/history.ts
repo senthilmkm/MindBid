@@ -86,12 +86,23 @@ const MONTH_NAMES = [
   'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
 ];
 
+export function formatShortDate(dateKey: string): string {
+  const { y, m, d } = parseDateParts(dateKey);
+  if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d) || m < 1 || m > 12 || d < 1 || d > 31) {
+    return dateKey;
+  }
+  return `${MONTH_NAMES[m - 1]} ${d}`;
+}
+
 export function formatDateHeader(
   dateKey: string,
   todayKey: string = getLocalDateKey()
 ): string {
   const { y, m, d } = parseDateParts(dateKey);
-  const shortLabel = `${MONTH_NAMES[(m - 1) % 12]} ${d}`;
+  if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(d) || m < 1 || m > 12) {
+    return dateKey;
+  }
+  const shortLabel = `${MONTH_NAMES[m - 1]} ${d}`;
 
   if (dateKey === todayKey) {
     return `Today · ${shortLabel}`;
@@ -115,9 +126,9 @@ export function formatModeLabel(mode: GameMode, isShadow = false): string {
     case 'ranked_bot':
       return 'Ranked AI';
     case 'friend_live':
-      return isShadow ? 'Friend Blitz (Shadow)' : 'Friend Blitz (10s)';
+      return isShadow ? 'Friend Shadow (10s)' : 'Friend (10s Timer)';
     case 'friend_async':
-      return isShadow ? 'Friend (Shadow)' : 'Friend (No Timer)';
+      return isShadow ? 'Friend Shadow' : 'Friend (No Timer)';
     case 'daily':
       return 'Daily Duel';
     case 'tutorial':
@@ -186,6 +197,7 @@ function diffDateKeys(olderKey: string, newerKey: string): number {
   const b = parseDateParts(newerKey);
   const utcA = Date.UTC(a.y, a.m - 1, a.d);
   const utcB = Date.UTC(b.y, b.m - 1, b.d);
+  if (!Number.isFinite(utcA) || !Number.isFinite(utcB)) return Number.NaN;
   return Math.round((utcB - utcA) / 86400000);
 }
 

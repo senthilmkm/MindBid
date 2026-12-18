@@ -153,9 +153,9 @@ export default function PlayTabScreen() {
     label: string;
     desc: string;
   }[] = [
-    { id: 'steady', icon: 'compass', accent: theme.surge, label: 'Steady', desc: 'Beginner' },
-    { id: 'bluffer', icon: 'flame', accent: theme.activeBid, label: 'Bluffer', desc: '0⚡ Baits' },
-    { id: 'shark', icon: 'skull', accent: theme.p2, label: 'Shark', desc: 'Hard AI' },
+    { id: 'steady', icon: 'compass', accent: theme.surge, label: 'Steady', desc: 'Easy' },
+    { id: 'bluffer', icon: 'flame', accent: theme.activeBid, label: 'Bluffer', desc: 'Tricky' },
+    { id: 'shark', icon: 'skull', accent: theme.p2, label: 'Shark', desc: 'Hard' },
   ];
 
   return (
@@ -312,7 +312,7 @@ export default function PlayTabScreen() {
             <View style={[styles.modePill, { backgroundColor: theme.bg, borderColor: theme.border }]}>
               <Ionicons name="flash" size={12} color={theme.activeBid} />
               <Text numberOfLines={1} style={[styles.modePillText, { color: theme.text }]}>
-                RANKED 1V1 · 90s
+                RANKED 1V1
               </Text>
             </View>
             <Text
@@ -343,7 +343,7 @@ export default function PlayTabScreen() {
                 Outbluff a Rival.{'\n'}Connect 4 to Win.
               </Text>
               <Text style={[styles.arenaSub, { color: theme.textMuted }]}>
-                10s per round · Affects skill Rating · Classic rules
+                10s per turn · Counts toward your Rating
               </Text>
             </View>
             <MiniBoardEmblem theme={theme} size={layout.isCompact ? 76 : 88} />

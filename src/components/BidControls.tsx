@@ -105,29 +105,9 @@ export function BidControls({
           >
             OUT OF ENERGY (0⚡)
           </Text>
-          {showClock ? (
-            <View
-              style={[
-                styles.inlineClockBadge,
-                {
-                  borderColor: clockColor,
-                  backgroundColor: isUrgent
-                    ? 'rgba(239,68,68,0.18)'
-                    : isWarning
-                      ? 'rgba(245,158,11,0.16)'
-                      : theme.bg,
-                },
-              ]}
-            >
-              <Text style={[styles.inlineClockText, { color: clockColor }]}>
-                ⏱ {displaySeconds}s
-              </Text>
-            </View>
-          ) : (
-            <Text numberOfLines={1} style={[styles.subText, { color: theme.textMuted }]}>
-              Only 0⚡ pass available
-            </Text>
-          )}
+          <Text numberOfLines={1} style={[styles.subText, { color: theme.textMuted }]}>
+            Pass to finish the match
+          </Text>
         </View>
 
         <View style={styles.zeroActionsRow}>
@@ -225,25 +205,6 @@ export function BidControls({
             : 'SECRET BID · BOTH SPEND'}
         </Text>
         <View style={styles.headerRight}>
-          {showClock && (
-            <View
-              style={[
-                styles.inlineClockBadge,
-                {
-                  borderColor: clockColor,
-                  backgroundColor: isUrgent
-                    ? 'rgba(239,68,68,0.18)'
-                    : isWarning
-                      ? 'rgba(245,158,11,0.16)'
-                      : theme.bg,
-                },
-              ]}
-            >
-              <Text maxFontSizeMultiplier={1.15} style={[styles.inlineClockText, { color: clockColor }]}>
-                ⏱ {displaySeconds}s
-              </Text>
-            </View>
-          )}
           <Text
             numberOfLines={1}
             style={[styles.subText, { color: theme.textMuted }]}
@@ -417,16 +378,10 @@ export function BidControls({
           ]}
         >
           {locked
-            ? showClock
-              ? `LOCKED ✓  WAITING FOR RIVAL (${displaySeconds}s)`
-              : 'LOCKED ✓  WAITING FOR RIVAL...'
+            ? 'LOCKED ✓  WAITING FOR RIVAL...'
             : currentBid === 0
-              ? showClock && displaySeconds <= 5
-                ? `PASS ROUND (0 ⚡) · ${displaySeconds}s`
-                : 'PASS ROUND (BID 0 ⚡)'
-              : showClock && displaySeconds <= 5
-                ? `LOCK BID (${currentBid} ⚡) · ${displaySeconds}s`
-                : `LOCK SECRET BID (${currentBid} ⚡)`}
+              ? 'PASS ROUND (BID 0 ⚡)'
+              : `LOCK SECRET BID (${currentBid} ⚡)`}
         </Text>
       </Pressable>
     </View>

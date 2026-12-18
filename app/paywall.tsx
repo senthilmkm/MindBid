@@ -44,7 +44,7 @@ export default function PaywallScreen() {
 
   const headline =
     reason === 'daily_limit'
-      ? `You’ve played your ${FREE_DAILY_ONLINE_LIMIT} free online matches today`
+      ? `You’ve played all ${FREE_DAILY_ONLINE_LIMIT} free Ranked games today`
       : reason === 'theme'
         ? 'Unlock All 6 Board Themes Forever'
         : 'MindBid Lifetime Pass';

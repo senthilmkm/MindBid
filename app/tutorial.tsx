@@ -178,7 +178,7 @@ export default function TutorialScreen() {
               ]}
             >
               <Text style={[styles.startBtnText, { color: theme.p1Text }]}>
-                Enter MindBid Arena →
+                Start Playing →
               </Text>
             </Pressable>
           </View>

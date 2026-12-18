@@ -138,11 +138,17 @@ export default function MatchArenaScreen() {
     };
   }, []);
 
-  // Shot-clock ticker (1s)
+  const showClock =
+    !waitingForFriend &&
+    engine.status === 'active' &&
+    (mode === 'ranked' || mode === 'ranked_bot' || mode === 'friend_live');
+
+  // Turn timer ticker (1s — only runs when a live turn timer is active)
   useEffect(() => {
+    if (!showClock) return;
     const interval = setInterval(() => tickTimer(profile.id), 1000);
     return () => clearInterval(interval);
-  }, [tickTimer, profile.id]);
+  }, [showClock, tickTimer, profile.id]);
 
   const isFriendMatch =
     isOnline && (mode === 'friend_live' || mode === 'friend_async');
@@ -303,10 +309,6 @@ export default function MatchArenaScreen() {
       ? getNextOpenTileIndex(engine.board, engine.auctionOrder, engine.currentRound)
       : null;
 
-  const showClock =
-    !waitingForFriend &&
-    engine.status === 'active' &&
-    (mode === 'ranked' || mode === 'ranked_bot' || mode === 'friend_live');
   const displaySecondsLeft = Math.max(0, Math.min(LIVE_ROUND_SECONDS, secondsLeft));
   const clockUrgent = showClock && displaySecondsLeft <= 3;
   const clockWarning = showClock && displaySecondsLeft > 3 && displaySecondsLeft <= 5;
@@ -364,7 +366,7 @@ export default function MatchArenaScreen() {
         winnerSlot: engine.winnerSlot,
         winReason: engine.winReason,
         myEnergyLeft: myEnergy,
-        roundsPlayed: engine.history.length,
+        roundsPlayed: Math.max(1, engine.history.length || engine.currentRound),
         biggestBluff: engine.biggestBluff,
         award: getMatchAwardTitle(engine, mySlot, isShadow),
         isShadow,
@@ -961,7 +963,7 @@ export default function MatchArenaScreen() {
           >
             <Text style={[styles.waitEyebrow, { color: isShadow ? theme.surge : theme.p1 }]}>
               {isShadow ? '🕶️ SHADOW ROOM' : 'PRIVATE ROOM'} ·{' '}
-              {mode === 'friend_live' ? 'BLITZ 10s' : 'NO TIMER'}
+              {mode === 'friend_live' ? '10s TIMER' : 'NO TIMER'}
             </Text>
             <Text
               numberOfLines={1}
@@ -1173,7 +1175,7 @@ export default function MatchArenaScreen() {
                 ]}
               >
                 <Text style={[styles.modalBtnSecText, { color: theme.text }]}>
-                  {sharing ? 'Sharing...' : 'Share Card'}
+                  {sharing ? 'Sharing...' : 'Share Result'}
                 </Text>
               </Pressable>
               <Pressable
@@ -1305,8 +1307,8 @@ export default function MatchArenaScreen() {
                 ? 'Won by connecting 4 in a row!'
                 : engine.winReason === 'forfeit'
                   ? iWon
-                    ? `${opponentName} left the match (forfeit)`
-                    : 'Match ended by forfeit'
+                    ? `${opponentName} left the match`
+                    : 'You left the match'
                   : engine.winReason === 'most_tiles'
                     ? `Decided by total squares (${myTiles} vs ${oppTiles})`
                     : engine.winReason === 'energy_tiebreak'
@@ -1392,7 +1394,7 @@ export default function MatchArenaScreen() {
               <View style={[styles.scoreTile, { backgroundColor: theme.bg, borderColor: theme.p1 }]}>
                 <Text style={[styles.scoreTileLabel, { color: theme.p1 }]}>YOU</Text>
                 <Text style={[styles.scoreTileMain, { color: theme.text }]}>
-                  {myTiles} {myTiles === 1 ? 'sq' : 'sqs'}
+                  {myTiles} {myTiles === 1 ? 'square' : 'squares'}
                 </Text>
                 <Text style={[styles.scoreTileSub, { color: theme.textMuted }]}>
                   {myEnergy}⚡ left
@@ -1403,7 +1405,7 @@ export default function MatchArenaScreen() {
                   {opponentName.toUpperCase()}
                 </Text>
                 <Text style={[styles.scoreTileMain, { color: theme.text }]}>
-                  {oppTiles} {oppTiles === 1 ? 'sq' : 'sqs'}
+                  {oppTiles} {oppTiles === 1 ? 'square' : 'squares'}
                 </Text>
                 <Text style={[styles.scoreTileSub, { color: theme.textMuted }]}>
                   {oppEnergy}⚡ left
@@ -1464,7 +1466,7 @@ export default function MatchArenaScreen() {
                 ]}
               >
                 <Text style={[styles.modalBtnSecText, { color: theme.text }]}>
-                  {sharing ? 'Sharing...' : 'Share Card'}
+                  {sharing ? 'Sharing...' : 'Share Result'}
                 </Text>
               </Pressable>
               <Pressable

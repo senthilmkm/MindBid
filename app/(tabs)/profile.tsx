@@ -87,8 +87,9 @@ export default function ProfileTabScreen() {
   const { tier } = rankProgress;
   const winRateLabel =
     profile.matches_played > 0
-      ? `${Math.round((profile.wins / profile.matches_played) * 100)}%`
+      ? `${Math.min(100, Math.max(0, Math.round((profile.wins / profile.matches_played) * 100)))}%`
       : '—';
+  const nameUnchanged = nameInput.trim() === profile.username;
 
   const handleSaveName = async () => {
     if (busyRef.current) return;
@@ -249,7 +250,7 @@ export default function ProfileTabScreen() {
               {isAppleLinked
                 ? '✓ Backed up with Apple ID'
                 : isOnlineAuthenticated
-                  ? 'Guest Profile · Link Apple ID below to back up'
+                  ? 'Not backed up · Sign in with Apple below to save progress'
                   : 'Playing Offline'}
             </Text>
           </View>
@@ -266,9 +267,11 @@ export default function ProfileTabScreen() {
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={[styles.tierName, { color: tier.color }]}>
                   {tier.name.toUpperCase()} TIER
-                  {bestWinStreak > 0
-                    ? ` · 🔥 ${currentWinStreak} STREAK (BEST ${bestWinStreak})`
-                    : ''}
+                  {currentWinStreak >= 2
+                    ? ` · 🔥 ${currentWinStreak} STREAK`
+                    : bestWinStreak >= 2
+                      ? ` · BEST STREAK ${bestWinStreak}`
+                      : ''}
                 </Text>
                 <Text
                   numberOfLines={1}
@@ -320,7 +323,7 @@ export default function ProfileTabScreen() {
                   minimumFontScale={0.8}
                   style={[styles.statLbl, { color: theme.textMuted }]}
                 >
-                  {profile.draws > 0 ? 'W – L – D' : 'W – L'}
+                  {profile.draws > 0 ? 'Ranked W–L–D' : 'Ranked W–L'}
                 </Text>
               </View>
               <View style={[styles.statCell, { backgroundColor: theme.bg }]}>
@@ -404,7 +407,7 @@ export default function ProfileTabScreen() {
               <Text style={[styles.passSub, { color: theme.textMuted }]}>
                 {profile.is_lifetime
                   ? 'Unlimited Ranked 1v1 & all 6 board themes unlocked forever.'
-                  : `Free Tier (${FREE_DAILY_ONLINE_LIMIT} ranked/day) · Pay once, own forever.`}
+                  : `Free: ${FREE_DAILY_ONLINE_LIMIT} Ranked games/day · Pay once for unlimited.`}
               </Text>
             </View>
             {!profile.is_lifetime && (
@@ -445,11 +448,14 @@ export default function ProfileTabScreen() {
               />
               <Pressable
                 accessibilityRole="button"
-                disabled={busyAction !== null}
+                disabled={busyAction !== null || nameUnchanged}
                 onPress={() => void handleSaveName()}
                 style={({ pressed }) => [
                   styles.saveBtn,
-                  { backgroundColor: theme.p1, opacity: pressed ? 0.85 : 1 },
+                  {
+                    backgroundColor: theme.p1,
+                    opacity: busyAction !== null || nameUnchanged ? 0.45 : pressed ? 0.85 : 1,
+                  },
                 ]}
               >
                 <Text style={[styles.saveBtnText, { color: theme.p1Text }]}>
@@ -602,7 +608,7 @@ export default function ProfileTabScreen() {
             <View style={styles.actionLeft}>
               <Ionicons name="calendar-outline" size={18} color={theme.p1} />
               <Text style={[styles.actionText, { color: theme.text }]}>
-                Match History (By Day)
+                Match History
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={16} color={theme.textMuted} />
@@ -627,7 +633,7 @@ export default function ProfileTabScreen() {
                 color={soundEnabled ? theme.p1 : theme.textMuted}
               />
               <Text style={[styles.actionText, { color: theme.text }]}>
-                Sound Effects & Audio
+                Sound Effects
               </Text>
             </View>
             <Text style={[styles.actionVal, { color: soundEnabled ? theme.p1 : theme.textMuted }]}>

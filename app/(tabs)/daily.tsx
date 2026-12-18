@@ -11,7 +11,12 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { TactileButton } from '../../src/components/GameVisuals';
 import { useResponsiveLayout } from '../../src/components/useResponsiveLayout';
-import { getActiveDailyStreak, getDailyDateKey, getDailySeed } from '../../src/engine';
+import {
+  formatShortDate,
+  getActiveDailyStreak,
+  getDailyDateKey,
+  getDailySeed,
+} from '../../src/engine';
 import {
   DailyLeaderboardEntry,
   fetchDailyLeaderboard,
@@ -106,7 +111,9 @@ export default function DailyTabScreen() {
                 color={completedToday ? theme.success : theme.textMuted}
               />
               <Text style={[styles.sub, { color: completedToday ? theme.success : theme.textMuted }]}>
-                {completedToday ? 'Completed today' : todayKey}
+                {completedToday
+                  ? `Completed · ${formatShortDate(todayKey)}`
+                  : `${formatShortDate(todayKey)} · Global Board`}
               </Text>
             </View>
           </View>
@@ -145,7 +152,7 @@ export default function DailyTabScreen() {
           <View style={styles.heroTopRow}>
             <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
               <Text style={[styles.dateBadge, { color: theme.activeBid }]}>
-                SOLO ARENA · 1ST RUN COUNTS
+                TODAY’S BOARD · 1ST GAME COUNTS
               </Text>
               <Text style={[styles.heroTitle, { color: theme.text }]}>
                 Beat Today’s Master
@@ -168,18 +175,15 @@ export default function DailyTabScreen() {
               <Text style={[styles.metaPillText, { color: theme.textMuted }]}>No Timer</Text>
             </View>
             <View style={[styles.metaPill, { backgroundColor: theme.bg, borderColor: theme.border }]}>
-              <Text style={[styles.metaPillText, { color: theme.textMuted }]}>Classic Rules</Text>
-            </View>
-            <View style={[styles.metaPill, { backgroundColor: theme.bg, borderColor: theme.border }]}>
-              <Text style={[styles.metaPillText, { color: theme.textMuted }]}>Unranked · Free</Text>
+              <Text style={[styles.metaPillText, { color: theme.textMuted }]}>Free · Unranked</Text>
             </View>
           </View>
 
           <TactileButton
             label={
               completedToday
-                ? 'Replay Today’s Board (Practice)'
-                : 'Play Today’s Daily Duel'
+                ? 'Replay for Practice'
+                : 'Play Today’s Duel'
             }
             icon="play"
             bgColor={theme.p1}

@@ -4,6 +4,7 @@ import {
   formatDateHeader,
   formatModeLabel,
   formatMonthYearLabel,
+  formatShortDate,
   getActiveDailyStreak,
   getHeadToHeadRecord,
   getLocalDateKey,
@@ -36,19 +37,23 @@ describe('MindBid Match History Helpers Regression (100% Coverage)', () => {
     expect(getLocalDateKey()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(getLocalDateKey(new Date(2026, 11, 15))).toBe('2026-12-15');
 
+    expect(formatShortDate('2026-12-18')).toBe('Dec 18');
+    expect(formatShortDate('bad-date')).toBe('bad-date');
+
     expect(formatDateHeader('2026-12-15', '2026-12-15')).toBe('Today · Dec 15');
     expect(formatDateHeader('2026-12-14', '2026-12-15')).toBe('Yesterday · Dec 14');
     expect(formatDateHeader('2026-12-10', '2026-12-15')).toBe('Dec 10, 2026');
+    expect(formatDateHeader('invalid', '2026-12-15')).toBe('invalid');
     expect(formatDateHeader(getLocalDateKey())).toContain('Today · ');
   });
 
   test('formatModeLabel covers every GameMode cleanly (Classic & Shadow)', () => {
     expect(formatModeLabel('ranked')).toBe('Ranked Online');
     expect(formatModeLabel('ranked_bot')).toBe('Ranked AI');
-    expect(formatModeLabel('friend_live')).toBe('Friend Blitz (10s)');
-    expect(formatModeLabel('friend_live', true)).toBe('Friend Blitz (Shadow)');
+    expect(formatModeLabel('friend_live')).toBe('Friend (10s Timer)');
+    expect(formatModeLabel('friend_live', true)).toBe('Friend Shadow (10s)');
     expect(formatModeLabel('friend_async')).toBe('Friend (No Timer)');
-    expect(formatModeLabel('friend_async', true)).toBe('Friend (Shadow)');
+    expect(formatModeLabel('friend_async', true)).toBe('Friend Shadow');
     expect(formatModeLabel('daily')).toBe('Daily Duel');
     expect(formatModeLabel('tutorial')).toBe('Tutorial');
     expect(formatModeLabel('practice')).toBe('Practice AI');
@@ -119,6 +124,14 @@ describe('MindBid Match History Helpers Regression (100% Coverage)', () => {
     expect(getActiveDailyStreak(d2, '2026-12-17')).toBe(2);
     expect(getActiveDailyStreak(d2, '2026-12-18')).toBe(2); // still active yesterday
     expect(getActiveDailyStreak(d2, '2026-12-19')).toBe(0); // lapsed after 2 days
+
+    // Corrupted date key resets gracefully instead of NaN
+    expect(getActiveDailyStreak({ current: 3, best: 3, lastDateKey: 'bad' }, '2026-12-18')).toBe(0);
+    expect(computeDailyStreak({ current: 3, best: 3, lastDateKey: 'bad' }, '2026-12-18')).toEqual({
+      current: 1,
+      best: 3,
+      lastDateKey: '2026-12-18',
+    });
 
     // Missing a day resets current to 1 while preserving best
     const dReset = computeDailyStreak(d2, '2026-12-20');

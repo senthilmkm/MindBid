@@ -38,7 +38,7 @@ export default function MatchmakingScreen() {
   const startLocalMatch = useMatchStore((s) => s.startLocalMatch);
 
   const [secondsLeft, setSecondsLeft] = useState(MATCHMAKING_TIMEOUT_SECONDS);
-  const [statusText, setStatusText] = useState('Searching for an opponent near your skill rating...');
+  const [statusText, setStatusText] = useState('Looking for a rival near your Rating...');
   const resolvedRef = useRef(false);
   const layout = useResponsiveLayout();
 
@@ -233,12 +233,12 @@ export default function MatchmakingScreen() {
             style={[styles.pillText, { color: theme.text }]}
           >
             {isOnlineAuthenticated
-              ? `Rating ${profile.elo} · Fast match in ${secondsLeft}s`
+              ? `Rating ${profile.elo} · Starting in ${secondsLeft}s`
               : `Rating ${profile.elo}`}
           </Text>
         </View>
         <Text style={[styles.rulesHint, { color: theme.textMuted }]}>
-          Classic open Energy · 10s shot clock per round · Counts toward skill Rating
+          10s per turn · Counts toward your Rating
         </Text>
         <Pressable
           accessibilityRole="button"
