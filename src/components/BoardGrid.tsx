@@ -93,21 +93,18 @@ export function BoardGrid({
   const rows = [0, 1, 2, 3, 4];
   const cols = [0, 1, 2, 3, 4];
 
-  return (
-    <Pressable
-      onPress={onBoardTap}
-      style={[
-        styles.container,
-        {
-          width: boardSize,
-          backgroundColor: theme.surface,
-          borderColor: theme.border,
-          padding: cellGap + 2,
-          gap: cellGap,
-        },
-      ]}
-    >
-      {rows.map((r) => (
+  const boardStyle = [
+    styles.container,
+    {
+      width: boardSize,
+      backgroundColor: theme.surface,
+      borderColor: theme.border,
+      padding: cellGap + 2,
+      gap: cellGap,
+    },
+  ];
+
+  const gridRows = rows.map((r) => (
         <View key={r} style={[styles.row, { gap: cellGap }]}>
           {cols.map((c) => {
             const idx = r * BOARD_SIZE + c;
@@ -298,9 +295,17 @@ export function BoardGrid({
             return cellView;
           })}
         </View>
-      ))}
-    </Pressable>
-  );
+      ));
+
+  if (onBoardTap) {
+    return (
+      <Pressable onPress={onBoardTap} style={boardStyle}>
+        {gridRows}
+      </Pressable>
+    );
+  }
+
+  return <View style={boardStyle}>{gridRows}</View>;
 }
 
 const styles = StyleSheet.create({

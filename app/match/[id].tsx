@@ -114,7 +114,7 @@ export default function MatchArenaScreen() {
     setRematchError(null);
     rematchingRef.current = false;
     navLockRef.current = false;
-  }, [matchId, engine.seed]);
+  }, [id, matchId, engine.seed]);
 
   const handleBoardTap = () => {
     if (engine.status !== 'active' || waitingForFriend) return;
@@ -455,7 +455,9 @@ export default function MatchArenaScreen() {
         if (!mountedRef.current) return;
         await loadOnlineMatch(nextMatch.id, profile.id, profile.username);
         if (!mountedRef.current) return;
-        navLockRef.current = true;
+        rematchingRef.current = false;
+        setRematching(false);
+        navLockRef.current = false;
         router.replace(`/match/${nextMatch.id}`);
       } catch (err) {
         if (mountedRef.current) {

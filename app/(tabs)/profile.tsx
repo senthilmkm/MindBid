@@ -47,12 +47,13 @@ export default function ProfileTabScreen() {
   const refreshProfile = useAppStore((s) => s.refreshProfile);
 
   const [nameInput, setNameInput] = useState(profile.username);
-  const [msg, setMsg] = useState<string | null>(null);
+  const [msg, setMsg] = useState<{ text: string; isError: boolean } | null>(null);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [themesExpanded, setThemesExpanded] = useState(false);
   const layout = useResponsiveLayout();
   const mountedRef = useRef(true);
   const busyRef = useRef(false);
+  const navLockRef = useRef(false);
   const msgTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cancelDeferredRef = useRef<(() => void) | null>(null);
 
@@ -66,9 +67,16 @@ export default function ProfileTabScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      navLockRef.current = false;
       void refreshProfile();
     }, [refreshProfile])
   );
+
+  const pushOnce = (href: '/paywall' | '/paywall?reason=theme' | '/history' | '/faq') => {
+    if (navLockRef.current || busyRef.current) return;
+    navLockRef.current = true;
+    router.push(href);
+  };
 
   // Keep input synced if profile loads from cloud or changes via Apple Sign-In
   useEffect(() => {
@@ -89,7 +97,7 @@ export default function ProfileTabScreen() {
     try {
       await updateUsername(nameInput);
       if (!mountedRef.current) return;
-      setMsg('Username saved!');
+      setMsg({ text: 'Username saved!', isError: false });
       if (msgTimerRef.current) clearTimeout(msgTimerRef.current);
       msgTimerRef.current = setTimeout(() => {
         msgTimerRef.current = null;
@@ -97,7 +105,10 @@ export default function ProfileTabScreen() {
       }, 2000);
     } catch (err) {
       if (mountedRef.current) {
-        setMsg(err instanceof Error ? err.message : 'Could not update username');
+        setMsg({
+          text: err instanceof Error ? err.message : 'Could not update username',
+          isError: true,
+        });
       }
     } finally {
       busyRef.current = false;
@@ -108,7 +119,7 @@ export default function ProfileTabScreen() {
   const handleSelectTheme = (id: ThemeId, isPremium: boolean) => {
     if (busyRef.current) return;
     if (!canUseTheme(isPremium, profile.is_lifetime)) {
-      router.push('/paywall?reason=theme');
+      pushOnce('/paywall?reason=theme');
       return;
     }
     void setTheme(id);
@@ -354,7 +365,7 @@ export default function ProfileTabScreen() {
           {/* Lifetime Pass Status / Upgrade Card */}
           <Pressable
             accessibilityRole="button"
-            onPress={() => router.push('/paywall')}
+            onPress={() => pushOnce('/paywall')}
             style={({ pressed }) => [
               styles.passCard,
               {
@@ -416,7 +427,10 @@ export default function ProfileTabScreen() {
             <View style={styles.nameRow}>
               <TextInput
                 value={nameInput}
-                onChangeText={setNameInput}
+                onChangeText={(t) => {
+                  setNameInput(t);
+                  if (msg) setMsg(null);
+                }}
                 maxLength={18}
                 returnKeyType="done"
                 onSubmitEditing={() => void handleSaveName()}
@@ -443,7 +457,16 @@ export default function ProfileTabScreen() {
                 </Text>
               </Pressable>
             </View>
-            {msg && <Text style={[styles.msg, { color: theme.success }]}>{msg}</Text>}
+            {msg && (
+              <Text
+                style={[
+                  styles.msg,
+                  { color: msg.isError ? theme.danger : theme.success },
+                ]}
+              >
+                {msg.text}
+              </Text>
+            )}
           </View>
 
           {/* Board Themes (Collapsed by Default for Cleaner Profile Scroll) */}
@@ -566,7 +589,7 @@ export default function ProfileTabScreen() {
 
           <Pressable
             accessibilityRole="button"
-            onPress={() => router.push('/history')}
+            onPress={() => pushOnce('/history')}
             style={({ pressed }) => [
               styles.actionRow,
               {
@@ -636,7 +659,7 @@ export default function ProfileTabScreen() {
 
           <Pressable
             accessibilityRole="button"
-            onPress={() => router.push('/faq')}
+            onPress={() => pushOnce('/faq')}
             style={({ pressed }) => [
               styles.actionRow,
               {

@@ -303,34 +303,36 @@ export default function FriendsTabScreen() {
                 { backgroundColor: theme.bg, borderColor: theme.border },
               ]}
             >
-              <Pressable
-                accessibilityRole="switch"
-                accessibilityState={{ checked: isShadow }}
-                onPress={() => setIsShadow((v) => !v)}
-                style={({ pressed }) => [
-                  styles.optionRow,
-                  { opacity: pressed ? 0.8 : 1 },
-                ]}
-              >
-                <Ionicons
-                  name="eye-off-outline"
-                  size={18}
-                  color={isShadow ? theme.surge : theme.textMuted}
-                  style={{ flexShrink: 0 }}
-                />
-                <View style={styles.optionCopy}>
-                  <Text
-                    style={[
-                      styles.optionTitle,
-                      { color: isShadow ? theme.surge : theme.text },
-                    ]}
-                  >
-                    Shadow Mode
-                  </Text>
-                  <Text style={[styles.optionSub, { color: theme.textMuted }]}>
-                    Hide rival’s exact Energy &amp; bids until end
-                  </Text>
-                </View>
+              <View style={styles.optionRow}>
+                <Pressable
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: isShadow }}
+                  onPress={() => setIsShadow((v) => !v)}
+                  style={({ pressed }) => [
+                    styles.optionTouch,
+                    { opacity: pressed ? 0.78 : 1 },
+                  ]}
+                >
+                  <Ionicons
+                    name="eye-off-outline"
+                    size={18}
+                    color={isShadow ? theme.surge : theme.textMuted}
+                    style={{ flexShrink: 0 }}
+                  />
+                  <View style={styles.optionCopy}>
+                    <Text
+                      style={[
+                        styles.optionTitle,
+                        { color: isShadow ? theme.surge : theme.text },
+                      ]}
+                    >
+                      Shadow Mode
+                    </Text>
+                    <Text style={[styles.optionSub, { color: theme.textMuted }]}>
+                      Hide rival’s exact Energy &amp; bids until end
+                    </Text>
+                  </View>
+                </Pressable>
                 <Switch
                   value={isShadow}
                   onValueChange={setIsShadow}
@@ -338,38 +340,40 @@ export default function FriendsTabScreen() {
                   thumbColor="#FFFFFF"
                   ios_backgroundColor={theme.border}
                 />
-              </Pressable>
+              </View>
 
               <View style={[styles.optionDivider, { backgroundColor: theme.border }]} />
 
-              <Pressable
-                accessibilityRole="switch"
-                accessibilityState={{ checked: blitzClock }}
-                onPress={() => setBlitzClock((v) => !v)}
-                style={({ pressed }) => [
-                  styles.optionRow,
-                  { opacity: pressed ? 0.8 : 1 },
-                ]}
-              >
-                <Ionicons
-                  name="flash-outline"
-                  size={18}
-                  color={blitzClock ? theme.activeBid : theme.textMuted}
-                  style={{ flexShrink: 0 }}
-                />
-                <View style={styles.optionCopy}>
-                  <Text
-                    style={[
-                      styles.optionTitle,
-                      { color: blitzClock ? theme.activeBid : theme.text },
-                    ]}
-                  >
-                    10s Shot Clock
-                  </Text>
-                  <Text style={[styles.optionSub, { color: theme.textMuted }]}>
-                    Off = No Timer (play live or anytime)
-                  </Text>
-                </View>
+              <View style={styles.optionRow}>
+                <Pressable
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: blitzClock }}
+                  onPress={() => setBlitzClock((v) => !v)}
+                  style={({ pressed }) => [
+                    styles.optionTouch,
+                    { opacity: pressed ? 0.78 : 1 },
+                  ]}
+                >
+                  <Ionicons
+                    name="flash-outline"
+                    size={18}
+                    color={blitzClock ? theme.activeBid : theme.textMuted}
+                    style={{ flexShrink: 0 }}
+                  />
+                  <View style={styles.optionCopy}>
+                    <Text
+                      style={[
+                        styles.optionTitle,
+                        { color: blitzClock ? theme.activeBid : theme.text },
+                      ]}
+                    >
+                      10s Shot Clock
+                    </Text>
+                    <Text style={[styles.optionSub, { color: theme.textMuted }]}>
+                      Off = No Timer (play live or anytime)
+                    </Text>
+                  </View>
+                </Pressable>
                 <Switch
                   value={blitzClock}
                   onValueChange={setBlitzClock}
@@ -377,7 +381,7 @@ export default function FriendsTabScreen() {
                   thumbColor="#FFFFFF"
                   ios_backgroundColor={theme.border}
                 />
-              </Pressable>
+              </View>
             </View>
 
             {busy ? (
@@ -561,6 +565,13 @@ const styles = StyleSheet.create({
     minHeight: 54,
     paddingHorizontal: 12,
     paddingVertical: 10,
+    gap: 10,
+  },
+  optionTouch: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 10,
   },
   optionCopy: { flex: 1, minWidth: 0, gap: 1 },
