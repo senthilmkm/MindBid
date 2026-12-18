@@ -263,6 +263,7 @@ function scheduleBotThink(
       botEnergy: s.engine.p2Energy,
       opponentEnergy: s.engine.p1Energy,
       personality: s.botPersonality,
+      history: s.engine.history,
       rng: localBotRng ?? Math.random,
     });
     soundFx.opponentLocked();
@@ -576,6 +577,7 @@ export const useMatchStore = create<MatchStoreState>((set, get) => ({
           botEnergy: cur.engine.p2Energy,
           opponentEnergy: cur.engine.p1Energy,
           personality: cur.botPersonality,
+          history: cur.engine.history,
           rng: localBotRng ?? Math.random,
         });
 

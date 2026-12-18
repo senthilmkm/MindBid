@@ -86,7 +86,10 @@ export default function MatchmakingScreen() {
         myName: profile.username,
         opponentName: `${botName} (AI)`,
         opponentElo: botElo,
-        personality: personalityForElo(profile.elo),
+        personality: personalityForElo(
+          profile.elo,
+          useAppStore.getState().currentWinStreak
+        ),
       });
       router.replace('/match/ranked-bot');
     };
