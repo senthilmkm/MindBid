@@ -3,6 +3,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -18,7 +19,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { TactileButton } from '../../src/components/GameVisuals';
 import { useResponsiveLayout } from '../../src/components/useResponsiveLayout';
 import { decodeBoardChallenge, PERSONALITY_DISPLAY_NAME } from '../../src/engine';
-import { createFriendRoom, joinFriendRoom } from '../../src/services/supabase';
+import {
+  createFriendRoom,
+  joinFriendRoom,
+  leaveFriendMatch,
+  MatchRow,
+} from '../../src/services/supabase';
 import { useAppStore } from '../../src/store/useAppStore';
 import { useMatchStore } from '../../src/store/useMatchStore';
 
@@ -37,6 +43,7 @@ export default function FriendsTabScreen() {
   const [joinInput, setJoinInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [resumingId, setResumingId] = useState<string | null>(null);
+  const [leavingId, setLeavingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const codeInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const busyRef = useRef(false);
@@ -145,7 +152,7 @@ export default function FriendsTabScreen() {
   };
 
   const handleResume = async (matchId: string) => {
-    if (busyRef.current || resumingId) return;
+    if (busyRef.current || resumingId || leavingId) return;
     busyRef.current = true;
     setResumingId(matchId);
     setError(null);
@@ -161,6 +168,54 @@ export default function FriendsTabScreen() {
     } finally {
       if (mountedRef.current) setResumingId(null);
     }
+  };
+
+  const executeLeaveFriendRoom = async (matchId: string) => {
+    if (busyRef.current || leavingId || resumingId) return;
+    busyRef.current = true;
+    setLeavingId(matchId);
+    setError(null);
+    try {
+      await leaveFriendMatch(matchId);
+      await refreshActiveMatches();
+    } catch (err) {
+      if (mountedRef.current) {
+        setError(err instanceof Error ? err.message : 'Could not leave this room.');
+      }
+    } finally {
+      busyRef.current = false;
+      if (mountedRef.current) setLeavingId(null);
+    }
+  };
+
+  const handleConfirmLeave = (m: MatchRow) => {
+    if (busyRef.current || leavingId || resumingId) return;
+    const isWaiting = m.status === 'waiting';
+    const label = m.room_code ? `Room ${m.room_code}` : 'this friend room';
+    const title = isWaiting ? `Cancel ${label}?` : `Leave ${label}?`;
+    const body = isWaiting
+      ? 'This invite code will expire immediately.'
+      : 'Your friend will win this match by forfeit.';
+
+    if (Platform.OS === 'web') {
+      const ok =
+        typeof globalThis !== 'undefined' && 'confirm' in globalThis
+          ? (globalThis as unknown as { confirm: (msg: string) => boolean }).confirm(
+              `${title} ${body}`
+            )
+          : true;
+      if (ok) void executeLeaveFriendRoom(m.id);
+      return;
+    }
+
+    Alert.alert(title, body, [
+      { text: isWaiting ? 'Keep Waiting' : 'Stay', style: 'cancel' },
+      {
+        text: isWaiting ? 'Cancel Room' : 'Leave Match',
+        style: 'destructive',
+        onPress: () => void executeLeaveFriendRoom(m.id),
+      },
+    ]);
   };
 
   const createBtnLabel = isShadow
@@ -221,53 +276,85 @@ export default function FriendsTabScreen() {
               <Text style={[styles.sectionTitle, { color: theme.textMuted }]}>
                 ACTIVE MATCHES ({activeOnlineMatches.length})
               </Text>
-              {activeOnlineMatches.map((m) => (
-                <Pressable
-                  key={m.id}
-                  accessibilityRole="button"
-                  onPress={() => void handleResume(m.id)}
-                  style={({ pressed }) => [
-                    styles.activeMatchCard,
-                    {
-                      backgroundColor: theme.surface,
-                      borderColor: theme.surge,
-                      opacity: pressed ? 0.78 : 1,
-                    },
-                  ]}
-                >
+              {activeOnlineMatches.map((m) => {
+                const isFriend = m.mode === 'friend_live' || m.mode === 'friend_async';
+                return (
                   <View
+                    key={m.id}
                     style={[
-                      styles.matchIconBadge,
-                      { backgroundColor: theme.surfaceElevated, borderColor: theme.surge },
+                      styles.activeMatchCard,
+                      {
+                        backgroundColor: theme.surface,
+                        borderColor: theme.surge,
+                        opacity: leavingId === m.id ? 0.55 : 1,
+                      },
                     ]}
                   >
-                    <Ionicons
-                      name={m.status === 'waiting' ? 'hourglass' : 'radio'}
-                      size={16}
-                      color={theme.surge}
-                    />
-                  </View>
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text
-                      numberOfLines={1}
-                      style={[styles.activeMatchTitle, { color: theme.text }]}
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => void handleResume(m.id)}
+                      style={({ pressed }) => [
+                        styles.activeMatchBody,
+                        { opacity: pressed ? 0.75 : 1 },
+                      ]}
                     >
-                      {m.room_code ? `Room ${m.room_code}` : 'Ranked Match'}
-                    </Text>
-                    <Text
-                      numberOfLines={1}
-                      style={[styles.cardSub, { color: theme.textMuted }]}
-                    >
-                      {m.status === 'waiting'
-                        ? `Waiting for friend to join...${m.is_shadow ? ' · Shadow' : ''}`
-                        : `Round ${m.current_round} / 25 · ${m.mode === 'friend_async' ? 'No Timer' : 'Blitz (10s)'}${m.is_shadow ? ' · Shadow' : ''}`}
-                    </Text>
+                      <View
+                        style={[
+                          styles.matchIconBadge,
+                          { backgroundColor: theme.surfaceElevated, borderColor: theme.surge },
+                        ]}
+                      >
+                        <Ionicons
+                          name={m.status === 'waiting' ? 'hourglass' : 'radio'}
+                          size={16}
+                          color={theme.surge}
+                        />
+                      </View>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text
+                          numberOfLines={1}
+                          style={[styles.activeMatchTitle, { color: theme.text }]}
+                        >
+                          {m.room_code ? `Room ${m.room_code}` : 'Ranked Match'}
+                        </Text>
+                        <Text
+                          numberOfLines={1}
+                          style={[styles.cardSub, { color: theme.textMuted }]}
+                        >
+                          {m.status === 'waiting'
+                            ? `Waiting for friend to join...${m.is_shadow ? ' · Shadow' : ''}`
+                            : `Round ${m.current_round} / 25 · ${m.mode === 'friend_async' ? 'No Timer' : 'Blitz (10s)'}${m.is_shadow ? ' · Shadow' : ''}`}
+                        </Text>
+                      </View>
+                      <Text style={[styles.resumeText, { color: theme.surge, flexShrink: 0 }]}>
+                        {resumingId === m.id ? 'Opening...' : 'Resume →'}
+                      </Text>
+                    </Pressable>
+
+                    {isFriend && (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={
+                          m.status === 'waiting' ? 'Cancel room' : 'Leave match'
+                        }
+                        hitSlop={6}
+                        disabled={leavingId !== null || resumingId !== null}
+                        onPress={() => handleConfirmLeave(m)}
+                        style={({ pressed }) => [
+                          styles.leaveRoomBtn,
+                          {
+                            backgroundColor: theme.bg,
+                            borderColor: theme.border,
+                            opacity: pressed ? 0.65 : 1,
+                          },
+                        ]}
+                      >
+                        <Ionicons name="close" size={16} color={theme.textMuted} />
+                      </Pressable>
+                    )}
                   </View>
-                  <Text style={[styles.resumeText, { color: theme.surge, flexShrink: 0 }]}>
-                    {resumingId === m.id ? 'Opening...' : 'Resume →'}
-                  </Text>
-                </Pressable>
-              ))}
+                );
+              })}
             </View>
           )}
 
@@ -527,8 +614,27 @@ const styles = StyleSheet.create({
     minHeight: 58,
     borderRadius: 14,
     borderWidth: 1.5,
-    padding: 12,
+    paddingLeft: 12,
+    paddingRight: 8,
+    paddingVertical: 8,
+    gap: 8,
+  },
+  activeMatchBody: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 10,
+    minHeight: 42,
+  },
+  leaveRoomBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 9,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
   },
   matchIconBadge: {
     width: 34,

@@ -174,3 +174,90 @@ export function summarizeHistory(items: readonly MatchHistoryItem[]): DailySumma
   }
   return { total: items.length, wins, losses, draws };
 }
+
+export interface DailyStreakState {
+  current: number;
+  best: number;
+  lastDateKey: string | null;
+}
+
+function diffDateKeys(olderKey: string, newerKey: string): number {
+  const a = parseDateParts(olderKey);
+  const b = parseDateParts(newerKey);
+  const utcA = Date.UTC(a.y, a.m - 1, a.d);
+  const utcB = Date.UTC(b.y, b.m - 1, b.d);
+  return Math.round((utcB - utcA) / 86400000);
+}
+
+/**
+ * Advances a Wordle-style Daily Mind Duel streak using UTC YYYY-MM-DD keys.
+ * Idempotent for same-day replays and ignores out-of-order older keys.
+ */
+export function computeDailyStreak(
+  prev: DailyStreakState,
+  completedDateKey: string
+): DailyStreakState {
+  if (prev.lastDateKey === completedDateKey) {
+    return prev;
+  }
+  if (prev.lastDateKey) {
+    const gap = diffDateKeys(prev.lastDateKey, completedDateKey);
+    if (gap < 0) return prev;
+    if (gap === 1) {
+      const nextCurrent = prev.current + 1;
+      return {
+        current: nextCurrent,
+        best: Math.max(prev.best, nextCurrent),
+        lastDateKey: completedDateKey,
+      };
+    }
+  }
+  return {
+    current: 1,
+    best: Math.max(prev.best, 1),
+    lastDateKey: completedDateKey,
+  };
+}
+
+/**
+ * Returns the live Daily Duel streak count if played today or yesterday; 0 if lapsed.
+ */
+export function getActiveDailyStreak(
+  state: DailyStreakState,
+  todayKey: string
+): number {
+  if (!state.lastDateKey || state.current <= 0) return 0;
+  const gap = diffDateKeys(state.lastDateKey, todayKey);
+  return gap >= 0 && gap <= 1 ? state.current : 0;
+}
+
+export interface HeadToHeadRecord {
+  wins: number;
+  losses: number;
+  draws: number;
+  total: number;
+}
+
+/**
+ * Computes head-to-head series record against a specific friend across Private Friend Rooms.
+ */
+export function getHeadToHeadRecord(
+  items: readonly MatchHistoryItem[],
+  opponentName: string
+): HeadToHeadRecord {
+  const target = opponentName.trim().toLowerCase();
+  if (!target || target === 'waiting...') {
+    return { wins: 0, losses: 0, draws: 0, total: 0 };
+  }
+  let wins = 0;
+  let losses = 0;
+  let draws = 0;
+  for (const item of items) {
+    if (item.mode !== 'friend_live' && item.mode !== 'friend_async') continue;
+    if (item.opponentName.trim().toLowerCase() !== target) continue;
+    if (item.outcome === 'win') wins++;
+    else if (item.outcome === 'loss') losses++;
+    else draws++;
+  }
+  return { wins, losses, draws, total: wins + losses + draws };
+}

@@ -94,6 +94,11 @@ describe('MindBid App Store Regression (100% Coverage)', () => {
     mockStorage['mindbid_local_profile_v1'] = JSON.stringify(SAMPLE_PROFILE);
     mockStorage['mindbid_daily_done_v1'] = '2026-12-15';
     mockStorage['mindbid_win_streaks_v1'] = JSON.stringify({ current: 3, best: 5 });
+    mockStorage['mindbid_daily_streak_v1'] = JSON.stringify({
+      current: 4,
+      best: 7,
+      lastDateKey: '2026-12-17',
+    });
     mockStorage['mindbid_match_history_v1'] = JSON.stringify([
       {
         id: 'h-saved',
@@ -134,6 +139,9 @@ describe('MindBid App Store Regression (100% Coverage)', () => {
     expect(s.activeOnlineMatches).toHaveLength(1);
     expect(s.currentWinStreak).toBe(3);
     expect(s.bestWinStreak).toBe(5);
+    expect(s.dailyStreak).toBe(4);
+    expect(s.bestDailyStreak).toBe(7);
+    expect(s.lastDailyStreakDate).toBe('2026-12-17');
     expect(s.getTheme().id).toBe('neon');
   });
 
@@ -141,6 +149,7 @@ describe('MindBid App Store Regression (100% Coverage)', () => {
     mockStorage['mindbid_local_profile_v1'] = '{bad json';
     mockStorage['mindbid_match_history_v1'] = '{bad history';
     mockStorage['mindbid_win_streaks_v1'] = '{bad streaks';
+    mockStorage['mindbid_daily_streak_v1'] = '{bad daily streak';
     mockSignIn.mockRejectedValueOnce(new Error('No internet'));
 
     await useAppStore.getState().bootstrap();
@@ -151,10 +160,17 @@ describe('MindBid App Store Regression (100% Coverage)', () => {
     delete mockStorage['mindbid_local_profile_v1'];
     delete mockStorage['mindbid_match_history_v1'];
     mockStorage['mindbid_win_streaks_v1'] = JSON.stringify({ current: 'bad', best: 'bad' });
+    mockStorage['mindbid_daily_streak_v1'] = JSON.stringify({
+      current: 'bad',
+      best: 'bad',
+      lastDateKey: 123,
+    });
     mockSignIn.mockRejectedValueOnce('plain string error');
     await useAppStore.getState().bootstrap();
     expect(useAppStore.getState().onlineError).toBe('Offline mode');
     expect(useAppStore.getState().currentWinStreak).toBe(0);
+    expect(useAppStore.getState().dailyStreak).toBe(0);
+    expect(useAppStore.getState().lastDailyStreakDate).toBeNull();
 
     // Outer AsyncStorage rejection
     mockGetItem.mockRejectedValueOnce(new Error('storage failure'));

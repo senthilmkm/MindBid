@@ -365,7 +365,10 @@ describe('MindBid Engine — Scoring, Bluff Tags, ELO & Share Card Regression (1
       roundsPlayed: 9,
       biggestBluff: null,
       isShadow: true,
+      seriesLine: '⚔️ Series vs Friend: You 3–1',
     });
     expect(shadowCard).toContain('MindBid 🕶️ Shadow — vs Friend');
+    expect(shadowCard).toContain('⚔️ Series vs Friend: You 3–1');
+    expect(shadowCard).toContain('https://senthilmkm.github.io/MindBid/');
   });
 });

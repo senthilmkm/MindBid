@@ -43,6 +43,7 @@ import {
   hasCompletedDailyRun,
   joinFriendRoom,
   joinMatchmaking,
+  leaveFriendMatch,
   leaveMatchmaking,
   recordBotRankedResult,
   requestFriendRematch,
@@ -180,6 +181,14 @@ describe('MindBid Supabase Service Regression (100% Coverage)', () => {
     await expect(requestFriendRematch('m1')).rejects.toThrow('not finished');
     mockRpc.mockResolvedValueOnce({ data: null, error: null });
     await expect(requestFriendRematch('m1')).rejects.toThrow('Could not start rematch');
+
+    // leaveFriendMatch
+    mockRpc.mockResolvedValueOnce({ data: { id: 'm1', status: 'abandoned' }, error: null });
+    expect((await leaveFriendMatch('m1')).status).toBe('abandoned');
+    mockRpc.mockResolvedValueOnce({ data: null, error: { message: 'not friend room' } });
+    await expect(leaveFriendMatch('m1')).rejects.toThrow('not friend room');
+    mockRpc.mockResolvedValueOnce({ data: null, error: null });
+    await expect(leaveFriendMatch('m1')).rejects.toThrow('Could not leave room');
 
     // joinMatchmaking & leaveMatchmaking
     mockRpc.mockResolvedValueOnce({ data: { status: 'queued' }, error: null });

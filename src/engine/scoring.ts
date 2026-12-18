@@ -3,6 +3,7 @@ import {
   BiggestBluff,
   BOARD_SIZE,
   CellOwner,
+  LEGAL_URLS,
   MatchEngineState,
   PlayerSlot,
   RoundOutcome,
@@ -270,6 +271,7 @@ export interface ShareCardParams {
   biggestBluff: BiggestBluff | null;
   award?: MatchAwardTitle | null;
   isShadow?: boolean;
+  seriesLine?: string | null;
 }
 
 /**
@@ -287,6 +289,7 @@ export function formatShareCard(params: ShareCardParams): string {
     biggestBluff,
     award,
     isShadow = false,
+    seriesLine = null,
   } = params;
 
   const outcomeLine =
@@ -315,6 +318,9 @@ export function formatShareCard(params: ShareCardParams): string {
     ? `MindBid 🕶️ Shadow — ${title}`
     : `MindBid — ${title}`;
   const lines = [headerTitle, outcomeLine];
+  if (seriesLine) {
+    lines.push(seriesLine);
+  }
   if (award) {
     lines.push(`${award.emoji} ${award.label} · ${award.subtitle}`);
   }
@@ -328,6 +334,6 @@ export function formatShareCard(params: ShareCardParams): string {
     lines.push('', bluffText);
   }
 
-  lines.push('', 'Play MindBid: mindbid://');
+  lines.push('', `Play MindBid: ${LEGAL_URLS.marketing}`);
   return lines.join('\n');
 }

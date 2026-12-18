@@ -35,14 +35,26 @@ export function RevealOverlay({
     onDismissRef.current();
   };
 
+  const isBigMoment = Boolean(
+    result &&
+      (isShadow
+        ? result.winner === 3 ||
+          result.surgeWon ||
+          Math.abs(result.p1Bid - result.p2Bid) <= 3
+        : result.tag === 'BAITED' ||
+          result.tag === 'BY_ONE' ||
+          result.tag === 'CLASH' ||
+          result.tag === 'SURGE')
+  );
+
   useEffect(() => {
     if (!result) return;
     dismissedRef.current = false;
     flipAnim.setValue(0);
     const anim = Animated.spring(flipAnim, {
       toValue: 1,
-      friction: 6,
-      tension: 120,
+      friction: isBigMoment ? 4 : 6,
+      tension: isBigMoment ? 165 : 120,
       useNativeDriver: USE_NATIVE_DRIVER,
     });
     anim.start();
@@ -52,12 +64,12 @@ export function RevealOverlay({
         dismissedRef.current = true;
         onDismissRef.current();
       }
-    }, 1450);
+    }, isBigMoment ? 1650 : 1450);
     return () => {
       clearTimeout(timer);
       anim.stop();
     };
-  }, [result, flipAnim]);
+  }, [result, isBigMoment, flipAnim]);
 
   if (!result) return null;
 
@@ -122,7 +134,7 @@ export function RevealOverlay({
 
   const scale = flipAnim.interpolate({
     inputRange: [0, 0.5, 1],
-    outputRange: [0.82, 1.04, 1],
+    outputRange: isBigMoment ? [0.74, 1.09, 1] : [0.82, 1.04, 1],
   });
 
   const subNote = isTie
@@ -150,6 +162,7 @@ export function RevealOverlay({
             maxWidth: Math.min(330, layout.modalMaxWidth),
             backgroundColor: theme.surfaceElevated,
             borderColor: badgeColor,
+            borderWidth: isBigMoment ? 2.5 : 2,
             transform: [{ scale }],
             opacity: flipAnim,
           },

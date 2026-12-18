@@ -167,6 +167,14 @@ export async function requestFriendRematch(matchId: string): Promise<MatchRow> {
   return data as MatchRow;
 }
 
+export async function leaveFriendMatch(matchId: string): Promise<MatchRow> {
+  const { data, error } = await supabase.rpc('leave_friend_match', {
+    p_match_id: matchId,
+  });
+  if (error || !data) throw new Error(error?.message ?? 'Could not leave room');
+  return data as MatchRow;
+}
+
 export async function joinMatchmaking(): Promise<{
   status: 'queued' | 'matched' | 'daily_limit_reached';
   match_id?: string;

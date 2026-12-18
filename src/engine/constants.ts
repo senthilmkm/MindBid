@@ -10,6 +10,8 @@ export const BAIT_THRESHOLD = 18;
 
 export const LEGAL_URLS = {
   marketing: 'https://senthilmkm.github.io/MindBid/',
+  openLink: 'https://senthilmkm.github.io/MindBid/open.html',
+  appStore: 'https://apps.apple.com/app/id6848146899',
   support: 'https://senthilmkm.github.io/MindBid/support.html',
   privacy: 'https://senthilmkm.github.io/MindBid/privacy.html',
   terms: 'https://senthilmkm.github.io/MindBid/terms.html',

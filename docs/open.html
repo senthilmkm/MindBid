@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MindBid — Join Your Friend’s Duel ⚡</title>
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <meta name="description" content="Tap to join your friend’s MindBid Private Room or Board Dare on iOS!" />
+  <meta property="og:title" content="MindBid — Outbluff Your Friend ⚡" />
+  <meta property="og:description" content="Tap to jump straight into this 2-minute 5×5 blind-bidding duel on iOS." />
+  <meta property="og:image" content="https://senthilmkm.github.io/MindBid/icon.png" />
+  <style>
+    :root {
+      --bg: #0B0F19;
+      --surface: #131B2E;
+      --surface-hi: #1A2540;
+      --border: #243252;
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+      --cyan: #38BDF8;
+      --amber: #F59E0B;
+      --teal: #34D399;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 50% 0%, #19294A 0%, var(--bg) 60%);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 24px;
+      padding: 28px 22px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+    .icon {
+      width: 68px;
+      height: 68px;
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.35);
+      margin-bottom: 14px;
+    }
+    .pill {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      color: var(--cyan);
+      margin-bottom: 12px;
+    }
+    .pill.shadow {
+      background: rgba(52, 211, 153, 0.14);
+      border-color: rgba(52, 211, 153, 0.42);
+      color: var(--teal);
+    }
+    .pill.dare {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.42);
+      color: var(--amber);
+    }
+    h1 {
+      font-size: 24px;
+      line-height: 1.2;
+      margin: 0 0 8px;
+      letter-spacing: -0.02em;
+    }
+    .sub {
+      color: var(--muted);
+      font-size: 14.5px;
+      line-height: 1.5;
+      margin: 0 0 20px;
+    }
+    .code-box {
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 12px;
+      margin-bottom: 18px;
+    }
+    .code-label {
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .code-val {
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 0.18em;
+      color: var(--text);
+      word-break: break-all;
+    }
+    .code-val.long {
+      font-size: 15px;
+      letter-spacing: 0.03em;
+    }
+    .btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 52px;
+      border-radius: 14px;
+      font-weight: 900;
+      font-size: 15.5px;
+      text-decoration: none;
+      cursor: pointer;
+      border: none;
+      margin-bottom: 10px;
+      font-family: inherit;
+    }
+    .btn-primary {
+      background: var(--cyan);
+      color: #04121D;
+      border-bottom: 4px solid #0284C7;
+    }
+    .btn-store {
+      background: var(--surface-hi);
+      color: var(--text);
+      border: 1.5px solid var(--border);
+    }
+    .btn-copy {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      min-height: 44px;
+      font-size: 13.5px;
+      font-weight: 800;
+    }
+    .hint {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .home-link {
+      display: inline-block;
+      margin-top: 16px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--cyan);
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <img class="icon" src="icon.png" alt="MindBid" width="68" height="68" />
+    <div><span id="badge" class="pill">⚡ MindBid Invite</span></div>
+    <h1 id="headline">Join MindBid Duel</h1>
+    <p id="sub" class="sub">
+      2-minute 5×5 blind-bidding strategy game for iOS. Free &amp; 100% ad-free.
+    </p>
+
+    <div id="codeBox" class="code-box" style="display:none;">
+      <div id="codeLabel" class="code-label">ROOM CODE</div>
+      <div id="codeVal" class="code-val"></div>
+    </div>
+
+    <a id="openBtn" class="btn btn-primary" href="mindbid://">⚡ Open in MindBid</a>
+    <a
+      id="storeBtn"
+      class="btn btn-store"
+      href="https://apps.apple.com/app/id6848146899"
+      rel="noopener noreferrer"
+    >
+       Get MindBid on the App Store
+    </a>
+    <button id="copyBtn" class="btn btn-copy" type="button" style="display:none;">
+      📋 Copy Code
+    </button>
+
+    <p id="hint" class="hint">
+      Already have MindBid? Tap <strong>Open in MindBid</strong> above. New to MindBid? Download free on the App Store, then paste this code in the <strong>Friends</strong> tab.
+    </p>
+    <a class="home-link" href="index.html">Learn about MindBid →</a>
+  </main>
+
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var rawRoom = (params.get('room') || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 4);
+      var rawDare = (params.get('dare') || '').trim();
+      var isShadowParam = params.get('shadow') === '1';
+
+      var badge = document.getElementById('badge');
+      var headline = document.getElementById('headline');
+      var sub = document.getElementById('sub');
+      var codeBox = document.getElementById('codeBox');
+      var codeLabel = document.getElementById('codeLabel');
+      var codeVal = document.getElementById('codeVal');
+      var openBtn = document.getElementById('openBtn');
+      var copyBtn = document.getElementById('copyBtn');
+
+      var deepLink = 'mindbid://';
+      var copyValue = '';
+
+      if (rawRoom.length === 4) {
+        deepLink = 'mindbid://join/' + encodeURIComponent(rawRoom);
+        copyValue = rawRoom;
+        if (isShadowParam) {
+          badge.textContent = '🕶️ Shadow Room Invite';
+          badge.className = 'pill shadow';
+          headline.textContent = 'Join Shadow Room ' + rawRoom;
+          sub.textContent = 'Your friend challenged you to a blind-stack Shadow Mode duel! Rival Energy & bids stay hidden until Match Over.';
+        } else {
+          badge.textContent = '👥 Private Friend Room';
+          headline.textContent = 'Join Room ' + rawRoom;
+          sub.textContent = 'Your friend invited you to a private MindBid duel! Tap below to jump straight into the match.';
+        }
+        codeLabel.textContent = '4-LETTER ROOM CODE';
+        codeVal.textContent = rawRoom;
+        codeBox.style.display = 'block';
+        copyBtn.style.display = 'flex';
+      } else if (/^MB-[A-Z0-9]{1,8}-[SBH]-[A-Z0-9]{1,3}-[A-Z0-9]{1,2}-[A-Za-z0-9_]{1,16}(-SH)?$/i.test(rawDare)) {
+        var isShadowDare = /-SH$/i.test(rawDare);
+        var parts = rawDare.split('-');
+        var challenger = parts[5] || 'Your friend';
+        var targetEnergy = parseInt(parts[3], 36);
+        deepLink = 'mindbid://challenge/' + encodeURIComponent(rawDare);
+        copyValue = rawDare;
+        badge.textContent = isShadowDare ? '🕶️ Shadow Board Dare' : '🔥 Board Dare Challenge';
+        badge.className = isShadowDare ? 'pill shadow' : 'pill dare';
+        headline.textContent = 'Beat ' + challenger + '’s Board!';
+        sub.textContent =
+          (isShadowDare ? 'Play this exact 5×5 board blind in Shadow Mode' : 'Play the exact same 5×5 board & Mystery Square') +
+          (Number.isFinite(targetEnergy) ? ' and win with over ' + targetEnergy + '⚡ left!' : '!');
+        codeLabel.textContent = 'BOARD DARE CODE';
+        codeVal.textContent = rawDare;
+        codeVal.className = 'code-val long';
+        codeBox.style.display = 'block';
+        copyBtn.style.display = 'flex';
+      }
+
+      openBtn.href = deepLink;
+
+      if (copyValue) {
+        copyBtn.addEventListener('click', function () {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(copyValue).then(function () {
+              copyBtn.textContent = '✓ Copied ' + copyValue;
+            }).catch(function () {
+              copyBtn.textContent = copyValue;
+            });
+          } else {
+            copyBtn.textContent = copyValue;
+          }
+        });
+
+        // Attempt automatic launch into MindBid app on mobile without breaking browser fallback
+        setTimeout(function () {
+          window.location.href = deepLink;
+        }, 180);
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -3,6 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert,
+  Animated,
   AppState,
   Platform,
   Pressable,
@@ -27,12 +28,14 @@ import {
   formatChallengeShareText,
   formatShareCard,
   getDailyDateKey,
+  getHeadToHeadRecord,
   getLocalDateKey,
   getMatchAwardTitle,
   getMatchPointThreat,
   getNextOpenTileIndex,
   getOnlineQuotaStatus,
   indexToCoord,
+  LEGAL_URLS,
   LIVE_ROUND_SECONDS,
   QUICK_REACTIONS,
 } from '../../src/engine';
@@ -48,6 +51,7 @@ export default function MatchArenaScreen() {
   const theme = useAppStore((s) => s.getTheme());
   const authReady = useAppStore((s) => s.authReady);
   const profile = useAppStore((s) => s.profile);
+  const matchHistory = useAppStore((s) => s.matchHistory);
   const currentWinStreak = useAppStore((s) => s.currentWinStreak);
   const soundEnabled = useAppStore((s) => s.soundEnabled);
   const toggleSound = useAppStore((s) => s.toggleSound);
@@ -105,6 +109,8 @@ export default function MatchArenaScreen() {
   const navLockRef = useRef(false);
   const mountedRef = useRef(true);
   const cancelDeferredNavRef = useRef<(() => void) | null>(null);
+  const boardShake = useRef(new Animated.Value(0)).current;
+  const lastShakenKeyRef = useRef<string | null>(null);
   const layout = useResponsiveLayout();
 
   useEffect(() => {
@@ -319,10 +325,11 @@ export default function MatchArenaScreen() {
     sharingRef.current = true;
     setSharing(true);
     try {
+      const inviteUrl = `${LEGAL_URLS.openLink}?room=${roomCode}${isShadow ? '&shadow=1' : ''}`;
       await Share.share({
         message: isShadow
-          ? `Play MindBid ⚡ Shadow Mode 🕶️ with me! Rival Energy & bids stay hidden until the end. Join Room ${roomCode}: mindbid://join/${roomCode}`
-          : `Play MindBid ⚡ with me! Join Room ${roomCode}: mindbid://join/${roomCode}`,
+          ? `Play MindBid ⚡ Shadow Mode 🕶️ with me! Rival Energy & bids stay hidden until the end.\n\nTap to join Room ${roomCode}: ${inviteUrl}`
+          : `Play MindBid ⚡ with me!\n\nTap to join Room ${roomCode}: ${inviteUrl}`,
       });
     } catch {
       // User dismissed or share unavailable
@@ -331,6 +338,16 @@ export default function MatchArenaScreen() {
       if (mountedRef.current) setSharing(false);
     }
   };
+
+  const friendSeries = isFriendMatch
+    ? getHeadToHeadRecord(matchHistory, opponentName)
+    : null;
+  const seriesLine =
+    friendSeries && friendSeries.total >= 2
+      ? `⚔️ Series vs ${opponentName}: You ${friendSeries.wins}–${friendSeries.losses}${
+          friendSeries.draws > 0 ? ` (${friendSeries.draws}D)` : ''
+        }`
+      : null;
 
   const handleShareResult = async () => {
     if (sharingRef.current || navLockRef.current) return;
@@ -351,6 +368,7 @@ export default function MatchArenaScreen() {
         biggestBluff: engine.biggestBluff,
         award: getMatchAwardTitle(engine, mySlot, isShadow),
         isShadow,
+        seriesLine,
       });
       await Share.share({ message: card });
     } catch {
@@ -561,6 +579,36 @@ export default function MatchArenaScreen() {
     lastAlertedRoundRef.current = key;
     soundFx.matchPointAlert();
   }, [matchPointThreat, revealQueue, matchId, engine.seed, engine.currentRound]);
+
+  // Tactile arcade screen-shake on big bluff / clash / clutch / 4-in-a-row moments
+  useEffect(() => {
+    if (!revealQueue) return;
+    const isCloseShadow =
+      isShadow && Math.abs(revealQueue.p1Bid - revealQueue.p2Bid) <= 3;
+    const isBig =
+      revealQueue.tag === 'BAITED' ||
+      revealQueue.tag === 'BY_ONE' ||
+      revealQueue.tag === 'CLASH' ||
+      revealQueue.surgeWon ||
+      engine.winReason === '4_in_a_row' ||
+      isCloseShadow;
+    if (!isBig) return;
+    const shakeKey = `${matchId}-${engine.seed}-${revealQueue.round}`;
+    if (lastShakenKeyRef.current === shakeKey) return;
+    lastShakenKeyRef.current = shakeKey;
+
+    const nativeDriver = Platform.OS !== 'web';
+    boardShake.setValue(0);
+    const anim = Animated.sequence([
+      Animated.timing(boardShake, { toValue: 8, duration: 42, useNativeDriver: nativeDriver }),
+      Animated.timing(boardShake, { toValue: -8, duration: 42, useNativeDriver: nativeDriver }),
+      Animated.timing(boardShake, { toValue: 5, duration: 40, useNativeDriver: nativeDriver }),
+      Animated.timing(boardShake, { toValue: -4, duration: 38, useNativeDriver: nativeDriver }),
+      Animated.timing(boardShake, { toValue: 0, duration: 38, useNativeDriver: nativeDriver }),
+    ]);
+    anim.start();
+    return () => anim.stop();
+  }, [revealQueue, isShadow, engine.winReason, engine.seed, matchId, boardShake]);
 
   const chronologicalRounds = [...engine.history].sort((a, b) => a.round - b.round);
   const inspectedRound =
@@ -943,22 +991,24 @@ export default function MatchArenaScreen() {
             </Pressable>
           </View>
         ) : (
-          <BoardGrid
-            board={engine.board}
-            mySlot={mySlot}
-            activeTileIndex={activeTileIndex}
-            nextTileIndex={nextTileIndex}
-            surgeTileIndex={engine.surgeTileIndex}
-            surgeConsumed={engine.currentRound > engine.surgeRound}
-            winLine={engine.winLine}
-            lastClaimedIndex={isReviewMode ? null : engine.lastRoundResult?.tileIndex ?? null}
-            inspectedTileIndex={inspectedRound?.tileIndex ?? null}
-            matchPointThreat={isReviewMode ? null : matchPointThreat}
-            hasReactionBar={showReactionBar}
-            onBoardTap={isReviewMode ? undefined : handleBoardTap}
-            onCellPress={isReviewMode ? handleReviewCellPress : undefined}
-            theme={theme}
-          />
+          <Animated.View style={{ transform: [{ translateX: boardShake }] }}>
+            <BoardGrid
+              board={engine.board}
+              mySlot={mySlot}
+              activeTileIndex={activeTileIndex}
+              nextTileIndex={nextTileIndex}
+              surgeTileIndex={engine.surgeTileIndex}
+              surgeConsumed={engine.currentRound > engine.surgeRound}
+              winLine={engine.winLine}
+              lastClaimedIndex={isReviewMode ? null : engine.lastRoundResult?.tileIndex ?? null}
+              inspectedTileIndex={inspectedRound?.tileIndex ?? null}
+              matchPointThreat={isReviewMode ? null : matchPointThreat}
+              hasReactionBar={showReactionBar}
+              onBoardTap={isReviewMode ? undefined : handleBoardTap}
+              onCellPress={isReviewMode ? handleReviewCellPress : undefined}
+              theme={theme}
+            />
+          </Animated.View>
         )}
 
         {/* Quick Preset Reactions — Only shown in real human-vs-human online matches */}
@@ -1253,12 +1303,34 @@ export default function MatchArenaScreen() {
             <Text style={[styles.modalReason, { color: theme.textMuted }]}>
               {engine.winReason === '4_in_a_row'
                 ? 'Won by connecting 4 in a row!'
-                : engine.winReason === 'most_tiles'
-                  ? `Decided by total squares (${myTiles} vs ${oppTiles})`
-                  : engine.winReason === 'energy_tiebreak'
-                    ? `Equal squares — won by remaining Energy (${myEnergy}⚡ vs ${oppEnergy}⚡)`
-                    : 'Exact tie on squares and Energy!'}
+                : engine.winReason === 'forfeit'
+                  ? iWon
+                    ? `${opponentName} left the match (forfeit)`
+                    : 'Match ended by forfeit'
+                  : engine.winReason === 'most_tiles'
+                    ? `Decided by total squares (${myTiles} vs ${oppTiles})`
+                    : engine.winReason === 'energy_tiebreak'
+                      ? `Equal squares — won by remaining Energy (${myEnergy}⚡ vs ${oppEnergy}⚡)`
+                      : 'Exact tie on squares and Energy!'}
             </Text>
+
+            {seriesLine && (
+              <View
+                style={[
+                  styles.seriesPill,
+                  { backgroundColor: theme.bg, borderColor: theme.p1 },
+                ]}
+              >
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.85}
+                  style={[styles.seriesPillText, { color: theme.p1 }]}
+                >
+                  {seriesLine}
+                </Text>
+              </View>
+            )}
 
             {challengeVerdict && (
               <View
@@ -1717,6 +1789,18 @@ const styles = StyleSheet.create({
   resultPill: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999 },
   modalTitle: { fontSize: 22, fontWeight: '900', textAlign: 'center' },
   modalReason: { fontSize: 13, fontWeight: '600', textAlign: 'center' },
+  seriesPill: {
+    borderRadius: 999,
+    borderWidth: 1.2,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    maxWidth: '100%',
+  },
+  seriesPillText: {
+    fontSize: 12,
+    fontWeight: '900',
+    fontVariant: ['tabular-nums'],
+  },
   awardCard: {
     width: '100%',
     borderRadius: 12,

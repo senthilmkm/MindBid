@@ -20,10 +20,10 @@ describe('MindBid Viral Board Dare (Same-Board Challenge) Regression (100% Cover
     expect(code).toMatch(/^MB-[A-Z0-9]+-B-[A-Z0-9]+-[A-Z0-9]+-EchoKing$/);
     expect(decodeBoardChallenge(code)).toEqual(sample);
 
-    // Extracts cleanly from full pasted iMessage share text with deep link
+    // Extracts cleanly from full pasted iMessage share text with smart https link
     const shareWithAward = formatChallengeShareText(sample, '🐍 BAIT MASTER');
     expect(shareWithAward).toContain('🐍 BAIT MASTER');
-    expect(shareWithAward).toContain(`mindbid://challenge/${code}`);
+    expect(shareWithAward).toContain(`https://senthilmkm.github.io/MindBid/open.html?dare=${code}`);
     expect(decodeBoardChallenge(shareWithAward)).toEqual(sample);
 
     const sharePlain = formatChallengeShareText(sample);
@@ -52,7 +52,7 @@ describe('MindBid Viral Board Dare (Same-Board Challenge) Regression (100% Cover
     expect(decodeBoardChallenge(shadowCode)).toEqual(shadowSample);
     const shadowShare = formatChallengeShareText(shadowSample, '🕶️ SHADOW MASTER');
     expect(shadowShare).toContain('SHADOW board blind');
-    expect(shadowShare).toContain(`mindbid://challenge/${shadowCode}`);
+    expect(shadowShare).toContain(`https://senthilmkm.github.io/MindBid/open.html?dare=${shadowCode}`);
     expect(decodeBoardChallenge(shadowShare)).toEqual(shadowSample);
 
     // Steady personality & display map

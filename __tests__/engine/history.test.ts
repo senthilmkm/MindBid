@@ -1,8 +1,11 @@
 import {
   buildMonthCalendarGrid,
+  computeDailyStreak,
   formatDateHeader,
   formatModeLabel,
   formatMonthYearLabel,
+  getActiveDailyStreak,
+  getHeadToHeadRecord,
   getLocalDateKey,
   groupHistoryByDate,
   MatchHistoryItem,
@@ -97,5 +100,40 @@ describe('MindBid Match History Helpers Regression (100% Coverage)', () => {
     const mar2026 = buildMonthCalendarGrid(2026, 2);
     expect(mar2026[0]).toEqual({ day: 1, dateKey: '2026-03-01' });
     expect(mar2026.length).toBe(35);
+  });
+
+  test('computeDailyStreak, getActiveDailyStreak, and getHeadToHeadRecord handle all streak & rivalry edges', () => {
+    const empty = { current: 0, best: 0, lastDateKey: null };
+    expect(getActiveDailyStreak(empty, '2026-12-18')).toBe(0);
+
+    // Day 1
+    const d1 = computeDailyStreak(empty, '2026-12-16');
+    expect(d1).toEqual({ current: 1, best: 1, lastDateKey: '2026-12-16' });
+    // Same-day replay is idempotent
+    expect(computeDailyStreak(d1, '2026-12-16')).toEqual(d1);
+    // Older backfill ignored
+    expect(computeDailyStreak(d1, '2026-12-15')).toEqual(d1);
+    // Next consecutive day increments streak
+    const d2 = computeDailyStreak(d1, '2026-12-17');
+    expect(d2).toEqual({ current: 2, best: 2, lastDateKey: '2026-12-17' });
+    expect(getActiveDailyStreak(d2, '2026-12-17')).toBe(2);
+    expect(getActiveDailyStreak(d2, '2026-12-18')).toBe(2); // still active yesterday
+    expect(getActiveDailyStreak(d2, '2026-12-19')).toBe(0); // lapsed after 2 days
+
+    // Missing a day resets current to 1 while preserving best
+    const dReset = computeDailyStreak(d2, '2026-12-20');
+    expect(dReset).toEqual({ current: 1, best: 2, lastDateKey: '2026-12-20' });
+
+    // Head-to-head friend series tally
+    const items = [
+      makeItem({ id: 'f1', mode: 'friend_async', opponentName: 'Alex', outcome: 'win' }),
+      makeItem({ id: 'f2', mode: 'friend_live', opponentName: 'alex', outcome: 'loss' }),
+      makeItem({ id: 'f3', mode: 'friend_async', opponentName: 'Alex', outcome: 'draw' }),
+      makeItem({ id: 'f4', mode: 'friend_async', opponentName: 'Sam', outcome: 'win' }),
+      makeItem({ id: 'r1', mode: 'ranked', opponentName: 'Alex', outcome: 'win' }), // ignored (ranked)
+    ];
+    expect(getHeadToHeadRecord(items, 'Alex')).toEqual({ wins: 1, losses: 1, draws: 1, total: 3 });
+    expect(getHeadToHeadRecord(items, '')).toEqual({ wins: 0, losses: 0, draws: 0, total: 0 });
+    expect(getHeadToHeadRecord(items, 'Waiting...')).toEqual({ wins: 0, losses: 0, draws: 0, total: 0 });
   });
 });

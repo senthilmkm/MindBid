@@ -11,7 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { TactileButton } from '../../src/components/GameVisuals';
 import { useResponsiveLayout } from '../../src/components/useResponsiveLayout';
-import { getDailyDateKey, getDailySeed } from '../../src/engine';
+import { getActiveDailyStreak, getDailyDateKey, getDailySeed } from '../../src/engine';
 import {
   DailyLeaderboardEntry,
   fetchDailyLeaderboard,
@@ -26,12 +26,19 @@ export default function DailyTabScreen() {
   const theme = useAppStore((s) => s.getTheme());
   const profile = useAppStore((s) => s.profile);
   const dailyCompletedKey = useAppStore((s) => s.dailyCompletedKey);
+  const dailyStreak = useAppStore((s) => s.dailyStreak);
+  const bestDailyStreak = useAppStore((s) => s.bestDailyStreak);
+  const lastDailyStreakDate = useAppStore((s) => s.lastDailyStreakDate);
   const syncDailyCompletion = useAppStore((s) => s.syncDailyCompletion);
   const startLocalMatch = useMatchStore((s) => s.startLocalMatch);
 
   const todayKey = getDailyDateKey();
   const todaySeed = getDailySeed(todayKey);
   const completedToday = dailyCompletedKey === todayKey;
+  const activeDailyStreak = getActiveDailyStreak(
+    { current: dailyStreak, best: bestDailyStreak, lastDateKey: lastDailyStreakDate },
+    todayKey
+  );
 
   const [entries, setEntries] = useState<DailyLeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -87,20 +94,45 @@ export default function DailyTabScreen() {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.header}>
-          <Text style={[styles.title, { fontSize: layout.titleSize, color: theme.text }]}>
-            Daily Duel
-          </Text>
-          <View style={styles.subRow}>
-            <Ionicons
-              name={completedToday ? 'checkmark-circle' : 'calendar-outline'}
-              size={14}
-              color={completedToday ? theme.success : theme.textMuted}
-            />
-            <Text style={[styles.sub, { color: completedToday ? theme.success : theme.textMuted }]}>
-              {completedToday ? 'Completed today' : todayKey}
+        <View style={styles.headerRow}>
+          <View style={styles.header}>
+            <Text style={[styles.title, { fontSize: layout.titleSize, color: theme.text }]}>
+              Daily Duel
             </Text>
+            <View style={styles.subRow}>
+              <Ionicons
+                name={completedToday ? 'checkmark-circle' : 'calendar-outline'}
+                size={14}
+                color={completedToday ? theme.success : theme.textMuted}
+              />
+              <Text style={[styles.sub, { color: completedToday ? theme.success : theme.textMuted }]}>
+                {completedToday ? 'Completed today' : todayKey}
+              </Text>
+            </View>
           </View>
+          {(activeDailyStreak > 0 || bestDailyStreak > 0) && (
+            <View
+              style={[
+                styles.streakBadge,
+                {
+                  backgroundColor: theme.surfaceElevated,
+                  borderColor: activeDailyStreak > 0 ? theme.activeBid : theme.border,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.streakNum,
+                  { color: activeDailyStreak > 0 ? theme.activeBid : theme.textMuted },
+                ]}
+              >
+                🔥 {activeDailyStreak}d
+              </Text>
+              <Text style={[styles.streakSub, { color: theme.textMuted }]}>
+                Best {bestDailyStreak}d
+              </Text>
+            </View>
+          )}
         </View>
 
         <View
@@ -252,7 +284,23 @@ export default function DailyTabScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   scroll: { padding: 18, paddingBottom: 28, gap: 16 },
-  header: { gap: 3 },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  header: { gap: 3, flex: 1, minWidth: 0 },
+  streakBadge: {
+    borderRadius: 12,
+    borderWidth: 1.5,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    alignItems: 'center',
+    flexShrink: 0,
+  },
+  streakNum: { fontSize: 15, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  streakSub: { fontSize: 10, fontWeight: '700', fontVariant: ['tabular-nums'] },
   title: { fontSize: 26, fontWeight: '900', letterSpacing: -0.5 },
   subRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   sub: { fontSize: 13, fontWeight: '700' },

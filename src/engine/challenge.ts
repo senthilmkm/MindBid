@@ -1,4 +1,4 @@
-import { BotPersonality } from './constants';
+import { BotPersonality, LEGAL_URLS } from './constants';
 import { sanitizeUsername } from './sanitize';
 
 export interface BoardChallenge {
@@ -171,9 +171,7 @@ export function formatChallengeShareText(
     header,
     darePitch,
     '',
-    `Tap to play my board: mindbid://challenge/${code}`,
+    `Tap to play my board: ${LEGAL_URLS.openLink}?dare=${code}`,
     `Or paste Dare Code in MindBid → Friends: ${code}`,
-    '',
-    `Get MindBid: https://senthilmkm.github.io/MindBid/`,
   ].join('\n');
 }

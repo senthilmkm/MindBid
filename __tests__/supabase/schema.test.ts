@@ -23,6 +23,10 @@ describe('MindBid Backend — Supabase SQL Schema & Anti-Cheat Integrity Regress
     path.join(root, 'supabase', 'migrations', '007_shadow_mode.sql'),
     'utf8'
   );
+  const leaveSql = fs.readFileSync(
+    path.join(root, 'supabase', 'migrations', '008_leave_friend_match.sql'),
+    'utf8'
+  );
   const webhookSrc = fs.readFileSync(
     path.join(root, 'supabase', 'functions', 'revenuecat-webhook', 'index.ts'),
     'utf8'
@@ -104,5 +108,14 @@ describe('MindBid Backend — Supabase SQL Schema & Anti-Cheat Integrity Regress
     expect(shadowSql).toContain('p_is_shadow boolean default false');
     expect(shadowSql).toContain('coalesce(v_orig.is_shadow, false)');
     expect(shadowSql).toContain('grant execute on function public.create_friend_room(text, boolean) to authenticated;');
+  });
+
+  test('Migration 008 adds leave_friend_match RPC with participant guard and forfeit/abandon cleanup', () => {
+    expect(leaveSql).toContain('create or replace function public.leave_friend_match(p_match_id uuid)');
+    expect(leaveSql).toContain('security definer');
+    expect(leaveSql).toContain('for update');
+    expect(leaveSql).toContain("status = 'abandoned'");
+    expect(leaveSql).toContain("win_reason = 'forfeit'");
+    expect(leaveSql).toContain('grant execute on function public.leave_friend_match(uuid) to authenticated;');
   });
 });

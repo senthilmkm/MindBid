@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import {
   calculateEloDelta,
+  computeDailyStreak,
   countTiles,
   generateDefaultCallsign,
   getDailyDateKey,
@@ -46,6 +47,7 @@ const STORAGE_KEYS = {
   DAILY_DONE_KEY: 'mindbid_daily_done_v1',
   MATCH_HISTORY: 'mindbid_match_history_v1',
   WIN_STREAKS: 'mindbid_win_streaks_v1',
+  DAILY_STREAK: 'mindbid_daily_streak_v1',
 };
 
 function makeLocalFallbackProfile(): ProfileRow {
@@ -84,6 +86,9 @@ interface AppStoreState {
   matchHistory: MatchHistoryItem[];
   currentWinStreak: number;
   bestWinStreak: number;
+  dailyStreak: number;
+  bestDailyStreak: number;
+  lastDailyStreakDate: string | null;
   lifetimePriceString: string;
 
   bootstrap: () => Promise<void>;
@@ -129,6 +134,9 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
   matchHistory: [],
   currentWinStreak: 0,
   bestWinStreak: 0,
+  dailyStreak: 0,
+  bestDailyStreak: 0,
+  lastDailyStreakDate: null,
   lifetimePriceString: DEFAULT_LIFETIME_PRICE,
 
   getTheme: () => THEMES[get().themeId] ?? THEMES.midnight,
@@ -139,16 +147,25 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
     }
     inFlightBootstrap = (async () => {
       try {
-        const [tutVal, themeVal, soundVal, localProfStr, dailyVal, historyStr, streaksStr] =
-          await Promise.all([
-            AsyncStorage.getItem(STORAGE_KEYS.TUTORIAL_DONE),
-            AsyncStorage.getItem(STORAGE_KEYS.THEME_ID),
-            AsyncStorage.getItem(STORAGE_KEYS.SOUND_ON),
-            AsyncStorage.getItem(STORAGE_KEYS.LOCAL_PROFILE),
-            AsyncStorage.getItem(STORAGE_KEYS.DAILY_DONE_KEY),
-            AsyncStorage.getItem(STORAGE_KEYS.MATCH_HISTORY),
-            AsyncStorage.getItem(STORAGE_KEYS.WIN_STREAKS),
-          ]);
+        const [
+          tutVal,
+          themeVal,
+          soundVal,
+          localProfStr,
+          dailyVal,
+          historyStr,
+          streaksStr,
+          dailyStreakStr,
+        ] = await Promise.all([
+          AsyncStorage.getItem(STORAGE_KEYS.TUTORIAL_DONE),
+          AsyncStorage.getItem(STORAGE_KEYS.THEME_ID),
+          AsyncStorage.getItem(STORAGE_KEYS.SOUND_ON),
+          AsyncStorage.getItem(STORAGE_KEYS.LOCAL_PROFILE),
+          AsyncStorage.getItem(STORAGE_KEYS.DAILY_DONE_KEY),
+          AsyncStorage.getItem(STORAGE_KEYS.MATCH_HISTORY),
+          AsyncStorage.getItem(STORAGE_KEYS.WIN_STREAKS),
+          AsyncStorage.getItem(STORAGE_KEYS.DAILY_STREAK),
+        ]);
 
         const themeId = (themeVal && themeVal in THEMES ? themeVal : 'midnight') as ThemeId;
         const soundEnabled = soundVal !== 'false';
@@ -189,6 +206,29 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
           } catch {}
         }
 
+        let dailyStreak = 0;
+        let bestDailyStreak = 0;
+        let lastDailyStreakDate: string | null = null;
+        if (dailyStreakStr) {
+          try {
+            const parsed = JSON.parse(dailyStreakStr) as {
+              current?: unknown;
+              best?: unknown;
+              lastDateKey?: unknown;
+            };
+            dailyStreak =
+              typeof parsed.current === 'number' && Number.isFinite(parsed.current)
+                ? Math.max(0, Math.floor(parsed.current))
+                : 0;
+            bestDailyStreak =
+              typeof parsed.best === 'number' && Number.isFinite(parsed.best)
+                ? Math.max(dailyStreak, Math.floor(parsed.best))
+                : dailyStreak;
+            lastDailyStreakDate =
+              typeof parsed.lastDateKey === 'string' ? parsed.lastDateKey : null;
+          } catch {}
+        }
+
         set({
           tutorialCompleted: tutVal === 'true',
           themeId,
@@ -199,6 +239,9 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
           matchHistory: storedHistory,
           currentWinStreak,
           bestWinStreak,
+          dailyStreak,
+          bestDailyStreak,
+          lastDailyStreakDate,
         });
 
         // Attempt live Supabase anonymous guest sign-in or restored Apple session
@@ -303,8 +346,25 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
   },
 
   markDailyCompleted: async (dateKey: string) => {
-    await AsyncStorage.setItem(STORAGE_KEYS.DAILY_DONE_KEY, dateKey);
-    set({ dailyCompletedKey: dateKey });
+    const prev = get();
+    const nextStreak = computeDailyStreak(
+      {
+        current: prev.dailyStreak,
+        best: prev.bestDailyStreak,
+        lastDateKey: prev.lastDailyStreakDate,
+      },
+      dateKey
+    );
+    await Promise.all([
+      AsyncStorage.setItem(STORAGE_KEYS.DAILY_DONE_KEY, dateKey),
+      AsyncStorage.setItem(STORAGE_KEYS.DAILY_STREAK, JSON.stringify(nextStreak)),
+    ]);
+    set({
+      dailyCompletedKey: dateKey,
+      dailyStreak: nextStreak.current,
+      bestDailyStreak: nextStreak.best,
+      lastDailyStreakDate: nextStreak.lastDateKey,
+    });
   },
 
   syncDailyCompletion: async () => {
@@ -464,6 +524,7 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
       AsyncStorage.removeItem(STORAGE_KEYS.DAILY_DONE_KEY),
       AsyncStorage.removeItem(STORAGE_KEYS.MATCH_HISTORY),
       AsyncStorage.removeItem(STORAGE_KEYS.WIN_STREAKS),
+      AsyncStorage.removeItem(STORAGE_KEYS.DAILY_STREAK),
     ]);
     const freshLocal = makeLocalFallbackProfile();
     set({
@@ -477,6 +538,9 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
       matchHistory: [],
       currentWinStreak: 0,
       bestWinStreak: 0,
+      dailyStreak: 0,
+      bestDailyStreak: 0,
+      lastDailyStreakDate: null,
     });
   },
 
