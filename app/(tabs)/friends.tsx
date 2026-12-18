@@ -9,6 +9,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View,
@@ -31,11 +32,9 @@ export default function FriendsTabScreen() {
   const loadOnlineMatch = useMatchStore((s) => s.loadOnlineMatch);
   const startLocalMatch = useMatchStore((s) => s.startLocalMatch);
 
-  const [mode, setMode] = useState<'friend_async' | 'friend_live'>('friend_async');
   const [isShadow, setIsShadow] = useState(false);
-  const [joinCode, setJoinCode] = useState('');
-  const [dareExpanded, setDareExpanded] = useState(false);
-  const [dareInput, setDareInput] = useState('');
+  const [blitzClock, setBlitzClock] = useState(false);
+  const [joinInput, setJoinInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [resumingId, setResumingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -43,6 +42,17 @@ export default function FriendsTabScreen() {
   const busyRef = useRef(false);
   const mountedRef = useRef(true);
   const layout = useResponsiveLayout();
+
+  const roomMode: 'friend_async' | 'friend_live' = blitzClock
+    ? 'friend_live'
+    : 'friend_async';
+  const detectedDare = decodeBoardChallenge(joinInput);
+  const trimmedInput = joinInput.trim();
+  const isRoomCodeStyle =
+    trimmedInput.length > 0 &&
+    trimmedInput.length <= 4 &&
+    /^[A-Za-z0-9]+$/.test(trimmedInput) &&
+    !detectedDare;
 
   useEffect(() => {
     return () => {
@@ -67,7 +77,7 @@ export default function FriendsTabScreen() {
     setBusy(true);
     setError(null);
     try {
-      const match = await createFriendRoom(mode, isShadow);
+      const match = await createFriendRoom(roomMode, isShadow);
       await loadOnlineMatch(match.id, profile.id, profile.username);
       if (mountedRef.current) router.push(`/match/${match.id}`);
     } catch (err) {
@@ -80,35 +90,33 @@ export default function FriendsTabScreen() {
     }
   };
 
-  const handleLaunchBoardDare = () => {
+  const handleJoinOrDare = async () => {
     if (busyRef.current) return;
     Keyboard.dismiss();
-    const challenge = decodeBoardChallenge(dareInput);
-    if (!challenge) {
-      setError('Paste a valid Board Dare code (starts with MB-) or your friend’s full dare text.');
+
+    // Smart detection: pasted MB-... Board Dare code or full dare message
+    const challenge = decodeBoardChallenge(joinInput);
+    if (challenge) {
+      setError(null);
+      setJoinInput('');
+      startLocalMatch({
+        mode: 'practice',
+        myName: profile.username,
+        opponentName: PERSONALITY_DISPLAY_NAME[challenge.personality],
+        opponentElo: profile.elo,
+        personality: challenge.personality,
+        seed: challenge.seed,
+        challenge,
+        isShadow: Boolean(challenge.isShadow),
+      });
+      router.push(`/match/challenge-${challenge.seed}`);
       return;
     }
-    setError(null);
-    setDareInput('');
-    startLocalMatch({
-      mode: 'practice',
-      myName: profile.username,
-      opponentName: PERSONALITY_DISPLAY_NAME[challenge.personality],
-      opponentElo: profile.elo,
-      personality: challenge.personality,
-      seed: challenge.seed,
-      challenge,
-      isShadow: Boolean(challenge.isShadow),
-    });
-    router.push(`/match/challenge-${challenge.seed}`);
-  };
 
-  const handleJoin = async () => {
-    if (busyRef.current) return;
-    Keyboard.dismiss();
-    const cleaned = joinCode.trim().toUpperCase();
+    // Standard 4-letter Private Friend Room code
+    const cleaned = joinInput.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
     if (cleaned.length !== 4) {
-      setError('Enter all 4 letters of your friend’s room code first.');
+      setError('Enter a 4-letter room code (e.g. K7MP), or paste a friend’s MB- Board Dare.');
       codeInputRef.current?.focus();
       return;
     }
@@ -123,7 +131,7 @@ export default function FriendsTabScreen() {
       const match = await joinFriendRoom(cleaned);
       await loadOnlineMatch(match.id, profile.id, profile.username);
       if (mountedRef.current) {
-        setJoinCode('');
+        setJoinInput('');
         router.push(`/match/${match.id}`);
       }
     } catch (err) {
@@ -155,6 +163,14 @@ export default function FriendsTabScreen() {
     }
   };
 
+  const createBtnLabel = isShadow
+    ? blitzClock
+      ? 'Create Shadow Blitz Room'
+      : 'Create Shadow Room'
+    : blitzClock
+      ? 'Create 10s Blitz Room'
+      : 'Create Private Room';
+
   return (
     <SafeAreaView
       edges={['top', 'left', 'right']}
@@ -183,7 +199,7 @@ export default function FriendsTabScreen() {
               Friends
             </Text>
             <Text style={[styles.sub, { color: theme.textMuted }]}>
-              Duel privately using a 4-letter room code
+              Free, unranked private duels using a 4-letter room code
             </Text>
           </View>
 
@@ -255,7 +271,7 @@ export default function FriendsTabScreen() {
             </View>
           )}
 
-          {/* Create Private Room */}
+          {/* Card 1: Create Private Room (2 clean switches + 1 primary CTA) */}
           <View
             style={[
               styles.card,
@@ -276,159 +292,92 @@ export default function FriendsTabScreen() {
                   Create Private Room
                 </Text>
                 <Text style={[styles.cardSub, { color: theme.textMuted }]}>
-                  Unranked · Free forever · Share a 4-letter room code.
+                  Get a 4-letter code to share with your friend.
                 </Text>
               </View>
             </View>
 
-            <View style={styles.modeToggle}>
+            <View
+              style={[
+                styles.optionsBox,
+                { backgroundColor: theme.bg, borderColor: theme.border },
+              ]}
+            >
               <Pressable
-                accessibilityRole="button"
-                onPress={() => setMode('friend_async')}
+                accessibilityRole="switch"
+                accessibilityState={{ checked: isShadow }}
+                onPress={() => setIsShadow((v) => !v)}
                 style={({ pressed }) => [
-                  styles.modeBtn,
-                  {
-                    backgroundColor:
-                      mode === 'friend_async' ? theme.surfaceElevated : theme.bg,
-                    borderColor: mode === 'friend_async' ? theme.p1 : theme.border,
-                    opacity: pressed ? 0.78 : 1,
-                  },
-                ]}
-              >
-                <Ionicons
-                  name="time"
-                  size={14}
-                  color={mode === 'friend_async' ? theme.p1 : theme.textMuted}
-                />
-                <Text
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.82}
-                  style={[
-                    styles.modeBtnText,
-                    { color: mode === 'friend_async' ? theme.p1 : theme.textMuted },
-                  ]}
-                >
-                  No Timer
-                </Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setMode('friend_live')}
-                style={({ pressed }) => [
-                  styles.modeBtn,
-                  {
-                    backgroundColor:
-                      mode === 'friend_live' ? theme.surfaceElevated : theme.bg,
-                    borderColor: mode === 'friend_live' ? theme.p1 : theme.border,
-                    opacity: pressed ? 0.78 : 1,
-                  },
-                ]}
-              >
-                <Ionicons
-                  name="flash"
-                  size={14}
-                  color={mode === 'friend_live' ? theme.p1 : theme.textMuted}
-                />
-                <Text
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.82}
-                  style={[
-                    styles.modeBtnText,
-                    { color: mode === 'friend_live' ? theme.p1 : theme.textMuted },
-                  ]}
-                >
-                  Blitz (10s)
-                </Text>
-              </Pressable>
-            </View>
-
-            {/* Classic vs Shadow Mode Toggle */}
-            <View style={styles.modeToggle}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setIsShadow(false)}
-                style={({ pressed }) => [
-                  styles.modeBtn,
-                  {
-                    backgroundColor: !isShadow ? theme.surfaceElevated : theme.bg,
-                    borderColor: !isShadow ? theme.p1 : theme.border,
-                    opacity: pressed ? 0.78 : 1,
-                  },
-                ]}
-              >
-                <Ionicons
-                  name="eye-outline"
-                  size={14}
-                  color={!isShadow ? theme.p1 : theme.textMuted}
-                />
-                <Text
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.82}
-                  style={[
-                    styles.modeBtnText,
-                    { color: !isShadow ? theme.p1 : theme.textMuted },
-                  ]}
-                >
-                  Classic (Open ⚡)
-                </Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setIsShadow(true)}
-                style={({ pressed }) => [
-                  styles.modeBtn,
-                  {
-                    backgroundColor: isShadow ? theme.surfaceElevated : theme.bg,
-                    borderColor: isShadow ? theme.surge : theme.border,
-                    opacity: pressed ? 0.78 : 1,
-                  },
+                  styles.optionRow,
+                  { opacity: pressed ? 0.8 : 1 },
                 ]}
               >
                 <Ionicons
                   name="eye-off-outline"
-                  size={14}
+                  size={18}
                   color={isShadow ? theme.surge : theme.textMuted}
+                  style={{ flexShrink: 0 }}
                 />
-                <Text
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.82}
-                  style={[
-                    styles.modeBtnText,
-                    { color: isShadow ? theme.surge : theme.textMuted },
-                  ]}
-                >
-                  Shadow (Hidden ⚡)
-                </Text>
+                <View style={styles.optionCopy}>
+                  <Text
+                    style={[
+                      styles.optionTitle,
+                      { color: isShadow ? theme.surge : theme.text },
+                    ]}
+                  >
+                    Shadow Mode
+                  </Text>
+                  <Text style={[styles.optionSub, { color: theme.textMuted }]}>
+                    Hide rival’s exact Energy &amp; bids until end
+                  </Text>
+                </View>
+                <Switch
+                  value={isShadow}
+                  onValueChange={setIsShadow}
+                  trackColor={{ false: theme.border, true: theme.surge }}
+                  thumbColor="#FFFFFF"
+                  ios_backgroundColor={theme.border}
+                />
               </Pressable>
-            </View>
 
-            <View
-              style={[
-                styles.shadowNoteBox,
-                {
-                  backgroundColor: theme.bg,
-                  borderColor: isShadow ? theme.surge : theme.border,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.shadowNoteText,
-                  { color: isShadow ? theme.surge : theme.textMuted },
+              <View style={[styles.optionDivider, { backgroundColor: theme.border }]} />
+
+              <Pressable
+                accessibilityRole="switch"
+                accessibilityState={{ checked: blitzClock }}
+                onPress={() => setBlitzClock((v) => !v)}
+                style={({ pressed }) => [
+                  styles.optionRow,
+                  { opacity: pressed ? 0.8 : 1 },
                 ]}
               >
-                {isShadow
-                  ? mode === 'friend_async'
-                    ? '🕶️ No clock (live or async) · Rival Energy shows HIGH / MID / LOW · Exact bids unlock at Match Over.'
-                    : '🕶️ 10s shot clock per round · Rival Energy shows HIGH / MID / LOW · Exact bids unlock at Match Over.'
-                  : mode === 'friend_async'
-                    ? 'Play live at your own pace (or leave & resume anytime) · Both Energy stacks visible.'
-                    : '10s shot clock per round (auto-passes 0⚡ on timeout) · Both Energy stacks visible.'}
-              </Text>
+                <Ionicons
+                  name="flash-outline"
+                  size={18}
+                  color={blitzClock ? theme.activeBid : theme.textMuted}
+                  style={{ flexShrink: 0 }}
+                />
+                <View style={styles.optionCopy}>
+                  <Text
+                    style={[
+                      styles.optionTitle,
+                      { color: blitzClock ? theme.activeBid : theme.text },
+                    ]}
+                  >
+                    10s Shot Clock
+                  </Text>
+                  <Text style={[styles.optionSub, { color: theme.textMuted }]}>
+                    Off = No Timer (play live or anytime)
+                  </Text>
+                </View>
+                <Switch
+                  value={blitzClock}
+                  onValueChange={setBlitzClock}
+                  trackColor={{ false: theme.border, true: theme.activeBid }}
+                  thumbColor="#FFFFFF"
+                  ios_backgroundColor={theme.border}
+                />
+              </Pressable>
             </View>
 
             {busy ? (
@@ -437,7 +386,7 @@ export default function FriendsTabScreen() {
               </View>
             ) : (
               <TactileButton
-                label={isShadow ? 'Create Shadow Room' : 'Create Invite Room'}
+                label={createBtnLabel}
                 icon={isShadow ? 'eye-off' : 'paper-plane'}
                 bgColor={theme.p1}
                 lipColor={theme.isDark ? '#0284C7' : '#0369A1'}
@@ -448,7 +397,7 @@ export default function FriendsTabScreen() {
             )}
           </View>
 
-          {/* Join Friend's Code */}
+          {/* Card 2: Smart Join (4-letter room code OR pasted MB- Board Dare) */}
           <View
             style={[
               styles.card,
@@ -459,46 +408,54 @@ export default function FriendsTabScreen() {
               <View
                 style={[
                   styles.cardIconWrap,
-                  { backgroundColor: theme.surfaceElevated, borderColor: theme.activeBid },
+                  {
+                    backgroundColor: theme.surfaceElevated,
+                    borderColor: detectedDare ? theme.activeBid : theme.p1,
+                  },
                 ]}
               >
-                <Ionicons name="key" size={18} color={theme.activeBid} />
+                <Ionicons
+                  name={detectedDare ? 'flame' : 'key'}
+                  size={18}
+                  color={detectedDare ? theme.activeBid : theme.p1}
+                />
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={[styles.cardTitle, { color: theme.text }]}>
-                  Join Friend’s Room
+                  Join a Friend
                 </Text>
                 <Text style={[styles.cardSub, { color: theme.textMuted }]}>
-                  Ask your friend to create a room and share their 4-letter code.
+                  Enter a 4-letter room code, or paste an MB- Board Dare.
                 </Text>
               </View>
             </View>
 
             <TextInput
               ref={codeInputRef}
-              value={joinCode}
+              value={joinInput}
               onChangeText={(t) => {
-                const cleaned = t.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 4);
                 setError(null);
-                setJoinCode(cleaned);
-                if (cleaned.length === 4) {
-                  Keyboard.dismiss();
-                }
+                const next =
+                  t.length <= 4 && /^[A-Za-z0-9]*$/.test(t) ? t.toUpperCase() : t;
+                setJoinInput(next);
               }}
-              placeholder="Type 4-letter code here"
+              placeholder="4-letter code (e.g. K7MP)"
               placeholderTextColor={theme.textMuted}
               autoCapitalize="characters"
               autoCorrect={false}
               returnKeyType="go"
-              onSubmitEditing={() => void handleJoin()}
-              maxLength={4}
+              onSubmitEditing={() => void handleJoinOrDare()}
               maxFontSizeMultiplier={1.2}
               style={[
                 styles.codeInput,
-                joinCode.length > 0 ? styles.codeInputFilled : styles.codeInputEmpty,
+                isRoomCodeStyle ? styles.codeInputFilled : styles.codeInputEmpty,
                 {
                   backgroundColor: theme.bg,
-                  borderColor: joinCode.length > 0 ? theme.p1 : theme.border,
+                  borderColor: detectedDare
+                    ? theme.activeBid
+                    : trimmedInput.length > 0
+                      ? theme.p1
+                      : theme.border,
                   color: theme.text,
                 },
               ]}
@@ -506,108 +463,36 @@ export default function FriendsTabScreen() {
             <Pressable
               accessibilityRole="button"
               disabled={busy}
-              onPress={() => void handleJoin()}
+              onPress={() => void handleJoinOrDare()}
               style={({ pressed }) => [
                 styles.secondaryBtn,
                 {
-                  backgroundColor: theme.surfaceElevated,
-                  borderColor: theme.p1,
+                  backgroundColor: detectedDare
+                    ? 'rgba(245,158,11,0.14)'
+                    : theme.surfaceElevated,
+                  borderColor: detectedDare ? theme.activeBid : theme.p1,
                   opacity: busy ? 0.55 : pressed ? 0.78 : 1,
                 },
               ]}
             >
-              <Ionicons name="enter-outline" size={17} color={theme.p1} />
-              <Text style={[styles.secondaryText, { color: theme.p1 }]}>
-                Join Match
+              <Ionicons
+                name={detectedDare ? 'flame' : 'enter-outline'}
+                size={17}
+                color={detectedDare ? theme.activeBid : theme.p1}
+              />
+              <Text
+                style={[
+                  styles.secondaryText,
+                  { color: detectedDare ? theme.activeBid : theme.p1 },
+                ]}
+              >
+                {detectedDare
+                  ? detectedDare.isShadow
+                    ? 'Play Shadow Board Dare'
+                    : 'Play Board Dare'
+                  : 'Join Room'}
               </Text>
             </Pressable>
-          </View>
-
-          {/* Board Dare Code (Collapsed by Default so 4-Letter Room Codes Stay 100% Clear) */}
-          <View
-            style={[
-              styles.card,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-            ]}
-          >
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => {
-                setError(null);
-                setDareExpanded((v) => !v);
-              }}
-              style={({ pressed }) => [
-                styles.dareToggleRow,
-                { opacity: pressed ? 0.75 : 1 },
-              ]}
-            >
-              <View style={styles.cardHeaderRow}>
-                <View
-                  style={[
-                    styles.cardIconWrap,
-                    { backgroundColor: theme.surfaceElevated, borderColor: theme.activeBid },
-                  ]}
-                >
-                  <Ionicons name="flame" size={18} color={theme.activeBid} />
-                </View>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={[styles.cardTitle, { color: theme.text }]}>
-                    Accept a Board Dare
-                  </Text>
-                  <Text style={[styles.cardSub, { color: theme.textMuted }]}>
-                    Paste a friend’s MB- dare code to beat their exact 5×5 board.
-                  </Text>
-                </View>
-                <Ionicons
-                  name={dareExpanded ? 'chevron-up' : 'chevron-down'}
-                  size={18}
-                  color={theme.textMuted}
-                />
-              </View>
-            </Pressable>
-
-            {dareExpanded && (
-              <>
-                <TextInput
-                  value={dareInput}
-                  onChangeText={(t) => {
-                    setError(null);
-                    setDareInput(t);
-                  }}
-                  placeholder="Paste MB-... code or dare message"
-                  placeholderTextColor={theme.textMuted}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  returnKeyType="go"
-                  onSubmitEditing={handleLaunchBoardDare}
-                  style={[
-                    styles.dareInput,
-                    {
-                      backgroundColor: theme.bg,
-                      borderColor: dareInput.trim().length > 0 ? theme.activeBid : theme.border,
-                      color: theme.text,
-                    },
-                  ]}
-                />
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={handleLaunchBoardDare}
-                  style={({ pressed }) => [
-                    styles.secondaryBtn,
-                    {
-                      backgroundColor: 'rgba(245,158,11,0.14)',
-                      borderColor: theme.activeBid,
-                      opacity: pressed ? 0.78 : 1,
-                    },
-                  ]}
-                >
-                  <Ionicons name="flame" size={17} color={theme.activeBid} />
-                  <Text style={[styles.secondaryText, { color: theme.activeBid }]}>
-                    Play Friend’s Board Dare
-                  </Text>
-                </Pressable>
-              </>
-            )}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -665,27 +550,23 @@ const styles = StyleSheet.create({
   },
   cardTitle: { fontSize: 16, fontWeight: '900' },
   cardSub: { fontSize: 12, fontWeight: '500', marginTop: 1 },
-  modeToggle: { flexDirection: 'row', gap: 8 },
-  modeBtn: {
-    flex: 1,
-    minHeight: 44,
-    paddingVertical: 10,
-    paddingHorizontal: 8,
-    borderRadius: 10,
-    borderWidth: 1.5,
+  optionsBox: {
+    borderRadius: 12,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  optionRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
+    minHeight: 54,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    gap: 10,
   },
-  modeBtnText: { fontSize: 12, fontWeight: '800' },
-  shadowNoteBox: {
-    borderRadius: 10,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-  },
-  shadowNoteText: { fontSize: 11.5, fontWeight: '700', lineHeight: 16 },
+  optionCopy: { flex: 1, minWidth: 0, gap: 1 },
+  optionTitle: { fontSize: 13.5, fontWeight: '800' },
+  optionSub: { fontSize: 11.5, fontWeight: '500', lineHeight: 15 },
+  optionDivider: { height: 1, marginLeft: 40 },
   busyBtn: {
     minHeight: 50,
     borderRadius: 14,
@@ -693,7 +574,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   codeInput: {
-    minHeight: 58,
+    minHeight: 56,
     borderRadius: 12,
     borderWidth: 1.5,
     paddingVertical: 12,
@@ -701,9 +582,9 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   codeInputEmpty: {
-    fontSize: 15,
-    fontWeight: '500',
-    letterSpacing: 0.3,
+    fontSize: 14.5,
+    fontWeight: '600',
+    letterSpacing: 0.2,
   },
   codeInputFilled: {
     fontSize: 26,
@@ -721,14 +602,4 @@ const styles = StyleSheet.create({
     gap: 7,
   },
   secondaryText: { fontSize: 14, fontWeight: '900' },
-  dareToggleRow: { minHeight: 44, justifyContent: 'center' },
-  dareInput: {
-    minHeight: 48,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    fontSize: 14,
-    fontWeight: '700',
-  },
 });
