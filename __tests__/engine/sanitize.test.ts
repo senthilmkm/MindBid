@@ -146,6 +146,7 @@ describe('MindBid Data Integrity & Corruption Prevention Regression (100% Covera
         roundsPlayed: 11,
         winReason: '4_in_a_row',
         biggestBaitEnergy: 22,
+        isShadow: true,
       },
       {
         id: 'h-partial',

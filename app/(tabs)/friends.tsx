@@ -32,6 +32,7 @@ export default function FriendsTabScreen() {
   const startLocalMatch = useMatchStore((s) => s.startLocalMatch);
 
   const [mode, setMode] = useState<'friend_async' | 'friend_live'>('friend_async');
+  const [isShadow, setIsShadow] = useState(false);
   const [joinCode, setJoinCode] = useState('');
   const [dareExpanded, setDareExpanded] = useState(false);
   const [dareInput, setDareInput] = useState('');
@@ -66,7 +67,7 @@ export default function FriendsTabScreen() {
     setBusy(true);
     setError(null);
     try {
-      const match = await createFriendRoom(mode);
+      const match = await createFriendRoom(mode, isShadow);
       await loadOnlineMatch(match.id, profile.id, profile.username);
       if (mountedRef.current) router.push(`/match/${match.id}`);
     } catch (err) {
@@ -97,6 +98,7 @@ export default function FriendsTabScreen() {
       personality: challenge.personality,
       seed: challenge.seed,
       challenge,
+      isShadow: Boolean(challenge.isShadow),
     });
     router.push(`/match/challenge-${challenge.seed}`);
   };
@@ -241,8 +243,8 @@ export default function FriendsTabScreen() {
                       style={[styles.cardSub, { color: theme.textMuted }]}
                     >
                       {m.status === 'waiting'
-                        ? 'Waiting for friend to join...'
-                        : `Round ${m.current_round} / 25 · ${m.mode === 'friend_async' ? 'No Timer' : 'Blitz (10s)'}`}
+                        ? `Waiting for friend to join...${m.is_shadow ? ' · Shadow' : ''}`
+                        : `Round ${m.current_round} / 25 · ${m.mode === 'friend_async' ? 'No Timer' : 'Blitz (10s)'}${m.is_shadow ? ' · Shadow' : ''}`}
                     </Text>
                   </View>
                   <Text style={[styles.resumeText, { color: theme.surge, flexShrink: 0 }]}>
@@ -342,14 +344,89 @@ export default function FriendsTabScreen() {
               </Pressable>
             </View>
 
+            {/* Classic vs Shadow Mode Toggle */}
+            <View style={styles.modeToggle}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setIsShadow(false)}
+                style={({ pressed }) => [
+                  styles.modeBtn,
+                  {
+                    backgroundColor: !isShadow ? theme.surfaceElevated : theme.bg,
+                    borderColor: !isShadow ? theme.p1 : theme.border,
+                    opacity: pressed ? 0.78 : 1,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name="eye-outline"
+                  size={14}
+                  color={!isShadow ? theme.p1 : theme.textMuted}
+                />
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.82}
+                  style={[
+                    styles.modeBtnText,
+                    { color: !isShadow ? theme.p1 : theme.textMuted },
+                  ]}
+                >
+                  Classic
+                </Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setIsShadow(true)}
+                style={({ pressed }) => [
+                  styles.modeBtn,
+                  {
+                    backgroundColor: isShadow ? theme.surfaceElevated : theme.bg,
+                    borderColor: isShadow ? theme.surge : theme.border,
+                    opacity: pressed ? 0.78 : 1,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name="eye-off-outline"
+                  size={14}
+                  color={isShadow ? theme.surge : theme.textMuted}
+                />
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.82}
+                  style={[
+                    styles.modeBtnText,
+                    { color: isShadow ? theme.surge : theme.textMuted },
+                  ]}
+                >
+                  Shadow Mode
+                </Text>
+              </Pressable>
+            </View>
+
+            {isShadow && (
+              <View
+                style={[
+                  styles.shadowNoteBox,
+                  { backgroundColor: theme.bg, borderColor: theme.surge },
+                ]}
+              >
+                <Text style={[styles.shadowNoteText, { color: theme.surge }]}>
+                  🕶️ Rival’s Energy shows only HIGH / MID / LOW · Exact bids unlock at Match Over.
+                </Text>
+              </View>
+            )}
+
             {busy ? (
               <View style={[styles.busyBtn, { backgroundColor: theme.p1 }]}>
                 <ActivityIndicator color={theme.p1Text} />
               </View>
             ) : (
               <TactileButton
-                label="Create Invite Room"
-                icon="paper-plane"
+                label={isShadow ? 'Create Shadow Room' : 'Create Invite Room'}
+                icon={isShadow ? 'eye-off' : 'paper-plane'}
                 bgColor={theme.p1}
                 lipColor={theme.isDark ? '#0284C7' : '#0369A1'}
                 textColor={theme.p1Text}
@@ -590,6 +667,13 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   modeBtnText: { fontSize: 12, fontWeight: '800' },
+  shadowNoteBox: {
+    borderRadius: 10,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+  },
+  shadowNoteText: { fontSize: 11.5, fontWeight: '700', lineHeight: 16 },
   busyBtn: {
     minHeight: 50,
     borderRadius: 14,

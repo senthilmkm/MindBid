@@ -39,14 +39,17 @@ describe('MindBid Match History Helpers Regression (100% Coverage)', () => {
     expect(formatDateHeader(getLocalDateKey())).toContain('Today · ');
   });
 
-  test('formatModeLabel covers every GameMode cleanly', () => {
+  test('formatModeLabel covers every GameMode cleanly (Classic & Shadow)', () => {
     expect(formatModeLabel('ranked')).toBe('Ranked Online');
     expect(formatModeLabel('ranked_bot')).toBe('Ranked AI');
     expect(formatModeLabel('friend_live')).toBe('Friend Blitz (10s)');
+    expect(formatModeLabel('friend_live', true)).toBe('Friend Blitz (Shadow)');
     expect(formatModeLabel('friend_async')).toBe('Friend (No Timer)');
+    expect(formatModeLabel('friend_async', true)).toBe('Friend (Shadow)');
     expect(formatModeLabel('daily')).toBe('Daily Duel');
     expect(formatModeLabel('tutorial')).toBe('Tutorial');
     expect(formatModeLabel('practice')).toBe('Practice AI');
+    expect(formatModeLabel('practice', true)).toBe('Practice AI (Shadow)');
   });
 
   test('mergeHistoryItems deduplicates, preserves primary override, sorts newest-first, and caps length', () => {

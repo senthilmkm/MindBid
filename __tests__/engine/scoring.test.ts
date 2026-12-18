@@ -7,6 +7,7 @@ import {
   getMatchAwardTitle,
   getRankProgress,
   getRankTier,
+  getShadowEnergyGauge,
   resolveRound,
 } from '../../src/engine';
 
@@ -325,5 +326,46 @@ describe('MindBid Engine — Scoring, Bluff Tags, ELO & Share Card Regression (1
         1
       )
     ).toBeNull();
+
+    // 11. Shadow Mode victory -> Shadow Master (when no specific higher-priority badge applies)
+    expect(
+      getMatchAwardTitle(
+        {
+          ...base,
+          status: 'finished',
+          winnerSlot: 1,
+          winReason: 'most_tiles',
+          p1Energy: 12,
+          p2Energy: 10,
+        },
+        1,
+        true
+      )?.id
+    ).toBe('shadow_master');
+  });
+
+  test('getShadowEnergyGauge and Shadow Share Card map every threshold and header accurately', () => {
+    expect(getShadowEnergyGauge(100)).toEqual({ level: 'high', label: 'HIGH', bars: 3 });
+    expect(getShadowEnergyGauge(60)).toEqual({ level: 'high', label: 'HIGH', bars: 3 });
+    expect(getShadowEnergyGauge(59)).toEqual({ level: 'mid', label: 'MID', bars: 2 });
+    expect(getShadowEnergyGauge(25)).toEqual({ level: 'mid', label: 'MID', bars: 2 });
+    expect(getShadowEnergyGauge(24)).toEqual({ level: 'low', label: 'LOW', bars: 1 });
+    expect(getShadowEnergyGauge(1)).toEqual({ level: 'low', label: 'LOW', bars: 1 });
+    expect(getShadowEnergyGauge(0)).toEqual({ level: 'empty', label: '0⚡', bars: 0 });
+    expect(getShadowEnergyGauge(-5)).toEqual({ level: 'empty', label: '0⚡', bars: 0 });
+    expect(getShadowEnergyGauge(Number.NaN)).toEqual({ level: 'empty', label: '0⚡', bars: 0 });
+
+    const shadowCard = formatShareCard({
+      title: 'vs Friend',
+      board: createEmptyBoard(),
+      mySlot: 1,
+      winnerSlot: 1,
+      winReason: '4_in_a_row',
+      myEnergyLeft: 32,
+      roundsPlayed: 9,
+      biggestBluff: null,
+      isShadow: true,
+    });
+    expect(shadowCard).toContain('MindBid 🕶️ Shadow — vs Friend');
   });
 });

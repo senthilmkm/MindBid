@@ -58,6 +58,7 @@ export default function MatchArenaScreen() {
   const matchId = useMatchStore((s) => s.matchId);
   const mode = useMatchStore((s) => s.mode);
   const isOnline = useMatchStore((s) => s.isOnline);
+  const isShadow = useMatchStore((s) => s.isShadow);
   const roomCode = useMatchStore((s) => s.roomCode);
   const waitingForFriend = useMatchStore((s) => s.waitingForFriend);
   const rematchMatchId = useMatchStore((s) => s.rematchMatchId);
@@ -220,6 +221,7 @@ export default function MatchArenaScreen() {
         roundsPlayed: engine.history.length || engine.currentRound,
         winReason: engine.winReason,
         biggestBaitEnergy: myBestBait,
+        ...(isShadow ? { isShadow: true } : {}),
       });
     }
 
@@ -263,6 +265,7 @@ export default function MatchArenaScreen() {
     mySlot,
     mode,
     isOnline,
+    isShadow,
     isOnlineAuthenticated,
     opponentElo,
     markDailyCompleted,
@@ -304,7 +307,9 @@ export default function MatchArenaScreen() {
     setSharing(true);
     try {
       await Share.share({
-        message: `Play MindBid ⚡ with me! Join Room ${roomCode}: mindbid://join/${roomCode}`,
+        message: isShadow
+          ? `Play MindBid ⚡ Shadow Mode 🕶️ with me! Rival Energy & bids stay hidden until the end. Join Room ${roomCode}: mindbid://join/${roomCode}`
+          : `Play MindBid ⚡ with me! Join Room ${roomCode}: mindbid://join/${roomCode}`,
       });
     } catch {
       // User dismissed or share unavailable
@@ -331,7 +336,8 @@ export default function MatchArenaScreen() {
         myEnergyLeft: myEnergy,
         roundsPlayed: engine.history.length,
         biggestBluff: engine.biggestBluff,
-        award: getMatchAwardTitle(engine, mySlot),
+        award: getMatchAwardTitle(engine, mySlot, isShadow),
+        isShadow,
       });
       await Share.share({ message: card });
     } catch {
@@ -347,7 +353,7 @@ export default function MatchArenaScreen() {
     sharingRef.current = true;
     setSharing(true);
     try {
-      const award = getMatchAwardTitle(engine, mySlot);
+      const award = getMatchAwardTitle(engine, mySlot, isShadow);
       const text = formatChallengeShareText(
         {
           seed: engine.seed,
@@ -355,6 +361,7 @@ export default function MatchArenaScreen() {
           targetEnergy: myEnergy,
           targetRounds: Math.max(1, engine.history.length),
           challengerName: profile.username,
+          ...(isShadow ? { isShadow: true } : {}),
         },
         award ? `${award.emoji} ${award.label}` : null
       );
@@ -468,6 +475,7 @@ export default function MatchArenaScreen() {
       personality: activeChallenge ? activeChallenge.personality : botPersonality,
       seed: activeChallenge ? activeChallenge.seed : undefined,
       challenge: activeChallenge,
+      isShadow: activeChallenge ? Boolean(activeChallenge.isShadow) : isShadow,
     });
   };
 
@@ -484,7 +492,7 @@ export default function MatchArenaScreen() {
   const isReviewMode = matchEnded && reviewingBoard;
   const iWon = engine.winnerSlot === mySlot;
   const isDraw = engine.winnerSlot === null;
-  const matchAward = matchEnded ? getMatchAwardTitle(engine, mySlot) : null;
+  const matchAward = matchEnded ? getMatchAwardTitle(engine, mySlot, isShadow) : null;
   const challengeVerdict =
     matchEnded && activeChallenge
       ? evaluateBoardChallenge(activeChallenge, {
@@ -624,11 +632,19 @@ export default function MatchArenaScreen() {
                   ? 'Board & Bids'
                   : `Round ${Math.min(engine.currentRound, 25)} / 25`}
             </Text>
-            {roomCode && !waitingForFriend && (
-              <Text numberOfLines={1} style={[styles.roomTag, { color: theme.p1 }]}>
+            {roomCode && !waitingForFriend ? (
+              <Text
+                numberOfLines={1}
+                style={[styles.roomTag, { color: isShadow ? theme.surge : theme.p1 }]}
+              >
                 Room {roomCode}
+                {isShadow ? ' · 🕶️ SHADOW' : ''}
               </Text>
-            )}
+            ) : isShadow && !waitingForFriend ? (
+              <Text numberOfLines={1} style={[styles.roomTag, { color: theme.surge }]}>
+                🕶️ SHADOW MODE
+              </Text>
+            ) : null}
           </View>
 
           <View style={styles.topRight}>
@@ -711,6 +727,7 @@ export default function MatchArenaScreen() {
             opponentEnergy={oppEnergy}
             opponentTiles={oppTiles}
             opponentLocked={opponentLocked}
+            hideOpponentEnergy={isShadow && engine.status === 'active'}
             compact={layout.isCompact}
             theme={theme}
           />
@@ -730,7 +747,8 @@ export default function MatchArenaScreen() {
               minimumFontScale={0.82}
               style={[styles.dareTargetText, { color: theme.activeBid }]}
             >
-              🎯 DARE: Beat {activeChallenge.challengerName} — Win with{' '}
+              {activeChallenge.isShadow ? '🕶️ SHADOW DARE' : '🎯 DARE'}: Beat{' '}
+              {activeChallenge.challengerName} — Win with{' '}
               {activeChallenge.targetEnergy}⚡+ left!
             </Text>
           </View>
@@ -866,8 +884,8 @@ export default function MatchArenaScreen() {
               { backgroundColor: theme.surface, borderColor: theme.p1 },
             ]}
           >
-            <Text style={[styles.waitEyebrow, { color: theme.p1 }]}>
-              WAITING FOR FRIEND TO JOIN
+            <Text style={[styles.waitEyebrow, { color: isShadow ? theme.surge : theme.p1 }]}>
+              {isShadow ? '🕶️ SHADOW ROOM · WAITING FOR FRIEND' : 'WAITING FOR FRIEND TO JOIN'}
             </Text>
             <Text
               numberOfLines={1}
@@ -1129,6 +1147,7 @@ export default function MatchArenaScreen() {
         result={revealQueue}
         mySlot={mySlot}
         opponentName={opponentName}
+        isShadow={isShadow}
         onDismiss={dismissReveal}
         theme={theme}
       />
@@ -1184,6 +1203,7 @@ export default function MatchArenaScreen() {
                 }}
               >
                 {iWon ? 'VICTORY' : isDraw ? 'DRAW' : 'DEFEAT'}
+                {isShadow ? ' · 🕶️ SHADOW' : ''}
                 {eloDelta !== null
                   ? ` · ${eloDelta >= 0 ? '+' : ''}${eloDelta} Rating`
                   : ''}
@@ -1407,9 +1427,18 @@ export default function MatchArenaScreen() {
                 },
               ]}
             >
-              <Ionicons name="grid-outline" size={16} color={theme.p1} />
-              <Text style={[styles.reviewBoardBtnText, { color: theme.p1 }]}>
-                View Board & Bids
+              <Ionicons
+                name={isShadow ? 'eye-outline' : 'grid-outline'}
+                size={16}
+                color={isShadow ? theme.surge : theme.p1}
+              />
+              <Text
+                style={[
+                  styles.reviewBoardBtnText,
+                  { color: isShadow ? theme.surge : theme.p1 },
+                ]}
+              >
+                {isShadow ? 'Reveal All Hidden Bids' : 'View Board & Bids'}
               </Text>
             </Pressable>
 

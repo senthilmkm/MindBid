@@ -12,7 +12,7 @@ Minimalist 2-minute 5×5 blind-bidding strategy duel game for iOS (built with Re
 ## Core Features
 - **5×5 Blind-Bid 4-in-a-Row:** Both players start with `100⚡` Energy and secretly bid for the active square—both spend what they bid, exact ties lock permanently (`✕`), and `0⚡` baits trap rivals into burning Energy.
 - **Mystery Square (`?`):** One hidden surprise square per match (`+25⚡` Jackpot, Full Bid Refund, or Adjacent Double Claim).
-- **Game Modes:** Online Ranked 1v1, Private Friend Rooms (`No Timer` default & `Blitz 10s`) with **1-Tap Rematch**, Daily Mind Duel global leaderboard, and Offline Practice vs. AI (Steady, Bluffer, Shark).
+- **Game Modes:** Online Ranked 1v1, Private Friend Rooms (`No Timer` default & `Blitz 10s`, Classic or **Shadow Mode** hidden-stack) with **1-Tap Rematch**, Daily Mind Duel global leaderboard, and Offline Practice vs. AI (Steady, Bluffer, Shark — Classic & **Shadow Mode**).
 - **Zero Ads · One-Time Lifetime Pass:** 3 free Online Ranked matches/day + unlimited Practice, Daily Duel, and Private Friend Rooms; optional `$9.99` one-time Lifetime Pass (no recurring subscription).
 
 ---

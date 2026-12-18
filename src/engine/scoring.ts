@@ -112,6 +112,26 @@ export function getRankProgress(elo: number): RankProgress {
   };
 }
 
+export type ShadowEnergyLevel = 'high' | 'mid' | 'low' | 'empty';
+
+export interface ShadowEnergyGauge {
+  level: ShadowEnergyLevel;
+  label: 'HIGH' | 'MID' | 'LOW' | '0⚡';
+  bars: 0 | 1 | 2 | 3;
+}
+
+/**
+ * Maps an opponent's exact Energy to a 3-tier rough gauge for Shadow Mode:
+ * 60+ -> HIGH (3 bars), 25-59 -> MID (2 bars), 1-24 -> LOW (1 bar), 0 -> 0⚡ (0 bars).
+ */
+export function getShadowEnergyGauge(energy: number): ShadowEnergyGauge {
+  const safe = Number.isFinite(energy) ? Math.max(0, Math.floor(energy)) : 0;
+  if (safe <= 0) return { level: 'empty', label: '0⚡', bars: 0 };
+  if (safe < 25) return { level: 'low', label: 'LOW', bars: 1 };
+  if (safe < 60) return { level: 'mid', label: 'MID', bars: 2 };
+  return { level: 'high', label: 'HIGH', bars: 3 };
+}
+
 export interface MatchAwardTitle {
   id:
     | 'bait_master'
@@ -119,6 +139,7 @@ export interface MatchAwardTitle {
     | 'ice_cold'
     | 'mystery_clutch'
     | 'energy_architect'
+    | 'shadow_master'
     | 'mind_reader'
     | 'deadlock'
     | 'heartbreaker'
@@ -133,7 +154,8 @@ export interface MatchAwardTitle {
  */
 export function getMatchAwardTitle(
   state: MatchEngineState,
-  mySlot: PlayerSlot
+  mySlot: PlayerSlot,
+  isShadow = false
 ): MatchAwardTitle | null {
   const iWon = state.winnerSlot === mySlot;
   const isDraw = state.winnerSlot === null;
@@ -193,6 +215,14 @@ export function getMatchAwardTitle(
         subtitle: `Out-budgeted your rival by ${myEnergy - oppEnergy}⚡`,
       };
     }
+    if (isShadow) {
+      return {
+        id: 'shadow_master',
+        emoji: '🕶️',
+        label: 'SHADOW MASTER',
+        subtitle: 'Outbluffed your rival without seeing their stack',
+      };
+    }
     return {
       id: 'mind_reader',
       emoji: '🧠',
@@ -239,6 +269,7 @@ export interface ShareCardParams {
   roundsPlayed: number;
   biggestBluff: BiggestBluff | null;
   award?: MatchAwardTitle | null;
+  isShadow?: boolean;
 }
 
 /**
@@ -255,6 +286,7 @@ export function formatShareCard(params: ShareCardParams): string {
     roundsPlayed,
     biggestBluff,
     award,
+    isShadow = false,
   } = params;
 
   const outcomeLine =
@@ -279,7 +311,10 @@ export function formatShareCard(params: ShareCardParams): string {
     rows.push(rowStr);
   }
 
-  const lines = [`MindBid — ${title}`, outcomeLine];
+  const headerTitle = isShadow
+    ? `MindBid 🕶️ Shadow — ${title}`
+    : `MindBid — ${title}`;
+  const lines = [headerTitle, outcomeLine];
   if (award) {
     lines.push(`${award.emoji} ${award.label} · ${award.subtitle}`);
   }

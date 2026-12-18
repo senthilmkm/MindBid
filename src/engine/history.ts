@@ -13,6 +13,7 @@ export interface MatchHistoryItem {
   roundsPlayed: number;
   winReason: WinReason | null;
   biggestBaitEnergy: number;
+  isShadow?: boolean;
 }
 
 export interface HistoryDateGroup {
@@ -107,22 +108,22 @@ export function formatDateHeader(
   return `${shortLabel}, ${y}`;
 }
 
-export function formatModeLabel(mode: GameMode): string {
+export function formatModeLabel(mode: GameMode, isShadow = false): string {
   switch (mode) {
     case 'ranked':
       return 'Ranked Online';
     case 'ranked_bot':
       return 'Ranked AI';
     case 'friend_live':
-      return 'Friend Blitz (10s)';
+      return isShadow ? 'Friend Blitz (Shadow)' : 'Friend Blitz (10s)';
     case 'friend_async':
-      return 'Friend (No Timer)';
+      return isShadow ? 'Friend (Shadow)' : 'Friend (No Timer)';
     case 'daily':
       return 'Daily Duel';
     case 'tutorial':
       return 'Tutorial';
     default:
-      return 'Practice AI';
+      return isShadow ? 'Practice AI (Shadow)' : 'Practice AI';
   }
 }
 

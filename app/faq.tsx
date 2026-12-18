@@ -92,7 +92,14 @@ const FAQ_ITEMS: readonly FaqItem[] = [
     icon: 'people-outline',
     question: 'How do Private Friend Rooms work?',
     answer:
-      'Open the Friends tab, pick No Timer (default—play live at your own pace or come back anytime) or Blitz (10s per round), and tap Create Invite Room. Share the 4-letter code or invite link—the match begins the moment your friend joins. When the game ends, tap Rematch for an instant 1-tap rematch with the same friend—no new room code needed. Friend Rooms are free forever.',
+      'Open the Friends tab, pick No Timer (default—play live at your own pace or come back anytime) or Blitz (10s per round), choose Classic or Shadow Mode, and tap Create Invite Room. Share the 4-letter code or invite link—the match begins the moment your friend joins. When the game ends, tap Rematch for an instant 1-tap rematch with the same friend—no new room code needed. Friend Rooms are free forever.',
+  },
+  {
+    id: 'shadow',
+    icon: 'eye-off-outline',
+    question: 'What is Shadow Mode (Hidden Energy)?',
+    answer:
+      'In Shadow Mode (available in Practice vs. AI and Private Friend Rooms), your rival’s exact Energy and round bids stay hidden during the match! Instead of exact numbers, you only see a rough HIGH / MID / LOW / 0⚡ gauge and non-numeric reveals (like Close Call! or Exact Tie). The moment the match ends, tap "Reveal All Hidden Bids" to uncover every secret bid from the entire game.',
   },
   {
     id: 'dare',

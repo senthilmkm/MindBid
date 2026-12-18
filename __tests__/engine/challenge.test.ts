@@ -45,6 +45,16 @@ describe('MindBid Viral Board Dare (Same-Board Challenge) Regression (100% Cover
       challengerName: 'Rival',
     });
 
+    // Shadow Mode Board Dare encodes backward-compatible -SH suffix and viral Shadow copy
+    const shadowSample = { ...sample, isShadow: true };
+    const shadowCode = encodeBoardChallenge(shadowSample);
+    expect(shadowCode).toBe(`${code}-SH`);
+    expect(decodeBoardChallenge(shadowCode)).toEqual(shadowSample);
+    const shadowShare = formatChallengeShareText(shadowSample, '🕶️ SHADOW MASTER');
+    expect(shadowShare).toContain('SHADOW board blind');
+    expect(shadowShare).toContain(`mindbid://challenge/${shadowCode}`);
+    expect(decodeBoardChallenge(shadowShare)).toEqual(shadowSample);
+
     // Steady personality & display map
     expect(PERSONALITY_DISPLAY_NAME.steady).toBe('Steady AI');
     expect(

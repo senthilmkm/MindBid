@@ -341,7 +341,7 @@ export default function MatchHistoryScreen() {
                         numberOfLines={1}
                         style={[styles.metaText, { color: theme.textMuted, flexShrink: 1 }]}
                       >
-                        {formatModeLabel(item.mode)} · {item.myTiles}–{item.oppTiles}{' '}
+                        {formatModeLabel(item.mode, item.isShadow)} · {item.myTiles}–{item.oppTiles}{' '}
                         squares · {item.myEnergyLeft}⚡ left
                       </Text>
                       {item.winReason === '4_in_a_row' && (

@@ -33,6 +33,7 @@ export default function ChallengeDeepLinkScreen() {
       personality: challenge.personality,
       seed: challenge.seed,
       challenge,
+      isShadow: Boolean(challenge.isShadow),
     });
     router.replace(`/match/challenge-${challenge.seed}`);
   }, [authReady, code, profile.username, profile.elo, startLocalMatch, router]);

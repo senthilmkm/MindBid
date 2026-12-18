@@ -19,6 +19,10 @@ describe('MindBid Backend — Supabase SQL Schema & Anti-Cheat Integrity Regress
     path.join(root, 'supabase', 'migrations', '006_rematch_and_callsigns.sql'),
     'utf8'
   );
+  const shadowSql = fs.readFileSync(
+    path.join(root, 'supabase', 'migrations', '007_shadow_mode.sql'),
+    'utf8'
+  );
   const webhookSrc = fs.readFileSync(
     path.join(root, 'supabase', 'functions', 'revenuecat-webhook', 'index.ts'),
     'utf8'
@@ -91,5 +95,14 @@ describe('MindBid Backend — Supabase SQL Schema & Anti-Cheat Integrity Regress
     expect(rematchSql).toContain('create or replace function public.request_friend_rematch');
     expect(rematchSql).toContain('security definer');
     expect(rematchSql).toContain('for update');
+  });
+
+  test('Migration 007 adds backward-compatible Shadow Mode column, RPC overload cleanup, and rematch preservation', () => {
+    expect(shadowSql).toContain('add column if not exists is_shadow boolean not null default false');
+    expect(shadowSql).toContain('drop function if exists public.create_friend_room(text);');
+    expect(shadowSql).toContain('create or replace function public.create_friend_room');
+    expect(shadowSql).toContain('p_is_shadow boolean default false');
+    expect(shadowSql).toContain('coalesce(v_orig.is_shadow, false)');
+    expect(shadowSql).toContain('grant execute on function public.create_friend_room(text, boolean) to authenticated;');
   });
 });

@@ -10,6 +10,7 @@ interface RevealOverlayProps {
   result: RoundResult | null;
   mySlot: PlayerSlot;
   opponentName: string;
+  isShadow?: boolean;
   onDismiss: () => void;
   theme: AppTheme;
 }
@@ -18,6 +19,7 @@ export function RevealOverlay({
   result,
   mySlot,
   opponentName,
+  isShadow = false,
   onDismiss,
   theme,
 }: RevealOverlayProps) {
@@ -63,11 +65,36 @@ export function RevealOverlay({
   const oppBid = mySlot === 1 ? result.p2Bid : result.p1Bid;
   const iWon = result.winner === mySlot;
   const isTie = result.winner === 3;
+  const hideRivalBid = isShadow && !isTie;
 
   let badgeLabel = iWon ? 'SQUARE WON!' : isTie ? 'EXACT TIE ✕' : 'OUTBID';
   let badgeColor = iWon ? theme.success : isTie ? theme.textMuted : theme.p2;
 
-  if (result.tag === 'BAITED') {
+  if (isShadow) {
+    if (isTie) {
+      badgeLabel = myBid > 0 ? `✕ CLASH! BOTH BID ${myBid}⚡` : 'EXACT TIE ✕';
+      badgeColor = myBid > 0 ? theme.warning : theme.textMuted;
+    } else if (result.surgeWon) {
+      if (iWon) {
+        if (result.mysteryReward === 'bid_refund') {
+          badgeLabel = '❓ MYSTERY: BID REFUNDED!';
+        } else if (result.mysteryReward === 'double_claim') {
+          badgeLabel = '❓ MYSTERY: DOUBLE CLAIM!';
+        } else {
+          badgeLabel = '❓ MYSTERY: +25⚡ JACKPOT!';
+        }
+      } else {
+        badgeLabel = '❓ RIVAL WON MYSTERY!';
+      }
+      badgeColor = theme.surge;
+    } else if (Math.abs(myBid - oppBid) <= 3) {
+      badgeLabel = iWon ? '⚡ CLOSE CALL! YOU WON!' : '💔 CLOSE CALL! OUTBID!';
+      badgeColor = iWon ? theme.success : theme.warning;
+    } else {
+      badgeLabel = iWon ? '🕶️ SQUARE WON!' : '🕶️ OUTBID!';
+      badgeColor = iWon ? theme.success : theme.p2;
+    }
+  } else if (result.tag === 'BAITED') {
     const iBaitedThem = myBid === 0 && oppBid > 0;
     badgeLabel = iBaitedThem
       ? `🔥 BAITED! ${opponentName} burned ${oppBid}⚡`
@@ -101,12 +128,18 @@ export function RevealOverlay({
   const subNote = isTie
     ? 'Exact tie — square locked forever'
     : result.surgeWon
-      ? result.mysteryReward === 'bid_refund'
-        ? 'Winner kept the square & got their full bid back!'
-        : result.mysteryReward === 'double_claim' && result.bonusTileCoord
+      ? isShadow && !iWon
+        ? result.mysteryReward === 'double_claim' && result.bonusTileCoord
           ? `Bonus adjacent square ${result.bonusTileCoord} claimed!`
-          : '+25⚡ Energy added to winner!'
-      : `Round ${result.round} · Square ${result.coord}`;
+          : 'Hidden Mystery reward went to rival!'
+        : result.mysteryReward === 'bid_refund'
+          ? 'Winner kept the square & got their full bid back!'
+          : result.mysteryReward === 'double_claim' && result.bonusTileCoord
+            ? `Bonus adjacent square ${result.bonusTileCoord} claimed!`
+            : '+25⚡ Energy added to winner!'
+      : isShadow
+        ? `Round ${result.round} · Square ${result.coord} · Rival bid hidden`
+        : `Round ${result.round} · Square ${result.coord}`;
 
   return (
     <Pressable onPress={dismissOnce} style={styles.backdrop}>
@@ -173,9 +206,12 @@ export function RevealOverlay({
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.8}
-              style={[styles.cardValue, { color: theme.text }]}
+              style={[
+                styles.cardValue,
+                { color: hideRivalBid ? theme.surge : theme.text },
+              ]}
             >
-              {oppBid}⚡
+              {hideRivalBid ? '?⚡' : `${oppBid}⚡`}
             </Text>
           </View>
         </View>

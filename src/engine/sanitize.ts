@@ -201,6 +201,7 @@ export function sanitizeHistoryItem(raw: unknown): MatchHistoryItem | null {
     roundsPlayed: sanitizeInt(r.roundsPlayed, 1, 1, TOTAL_TILES),
     winReason,
     biggestBaitEnergy: sanitizeInt(r.biggestBaitEnergy, 0, 0, 200),
+    ...(r.isShadow === true ? { isShadow: true } : {}),
   };
 }
 

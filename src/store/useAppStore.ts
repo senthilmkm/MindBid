@@ -383,6 +383,7 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
           row.biggest_bluff && row.biggest_bluff.winnerSlot === mySlot
             ? row.biggest_bluff.wastedEnergy
             : 0,
+        ...(row.is_shadow ? { isShadow: true } : {}),
       };
     });
     // Read latest local matchHistory AFTER await so newly finished games are never lost

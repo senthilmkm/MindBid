@@ -750,5 +750,66 @@ describe('MindBid Match Store — Local & Online Multiplayer Regression (100% Co
     );
     await useMatchStore.getState().pollOnlineMatch('u1');
     expect(useMatchStore.getState().rematchMatchId).toBe('match-fa-rematch-2');
+
+    // 12. Shadow Mode: local practice supports isShadow, non-practice stays false, online syncs & preserves is_shadow
+    useMatchStore.getState().startLocalMatch({
+      mode: 'practice',
+      myName: 'Me',
+      personality: 'steady',
+      seed: 4821,
+      isShadow: true,
+    });
+    expect(useMatchStore.getState().isShadow).toBe(true);
+    useMatchStore.getState().startLocalMatch({
+      mode: 'daily',
+      myName: 'Me',
+      isShadow: true,
+    });
+    expect(useMatchStore.getState().isShadow).toBe(false);
+
+    mockFetchMatchById.mockResolvedValueOnce(
+      makeMatchRow({
+        id: 'match-shadow-1',
+        mode: 'friend_async',
+        is_shadow: true,
+        status: 'active',
+      })
+    );
+    mockFetchProfileById.mockResolvedValueOnce({ username: 'ShadowPal', elo: 1000 });
+    await useMatchStore.getState().loadOnlineMatch('match-shadow-1', 'u1', 'Me');
+    expect(useMatchStore.getState().isShadow).toBe(true);
+
+    // Syncing a row without explicit is_shadow preserves existing isShadow; BAITED sound suppressed in Shadow Mode
+    useMatchStore.getState().syncOnlineMatchRow(
+      makeMatchRow({
+        id: 'match-shadow-1',
+        mode: 'friend_async',
+        current_round: 2,
+        last_round_result: {
+          round: 1,
+          tileIndex: 12,
+          coord: 'C3',
+          p1Bid: 0,
+          p2Bid: 25,
+          winner: 2,
+          tag: 'BAITED',
+          surgeWon: false,
+        },
+      }),
+      'u1'
+    );
+    expect(useMatchStore.getState().isShadow).toBe(true);
+
+    // Syncing a row with explicit is_shadow: false updates isShadow cleanly
+    useMatchStore.getState().syncOnlineMatchRow(
+      makeMatchRow({
+        id: 'match-shadow-1',
+        mode: 'friend_async',
+        current_round: 2,
+        is_shadow: false,
+      }),
+      'u1'
+    );
+    expect(useMatchStore.getState().isShadow).toBe(false);
   });
 });

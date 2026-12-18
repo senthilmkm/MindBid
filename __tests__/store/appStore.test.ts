@@ -326,6 +326,7 @@ describe('MindBid App Store Regression (100% Coverage)', () => {
         id: 'fin-1',
         room_code: 'K7MP',
         mode: 'friend_live',
+        is_shadow: true,
         status: 'finished',
         player1_id: 'u-online-1',
         player2_id: 'u-other',

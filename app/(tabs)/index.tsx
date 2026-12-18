@@ -44,6 +44,7 @@ export default function PlayTabScreen() {
 
   const startLocalMatch = useMatchStore((s) => s.startLocalMatch);
   const loadOnlineMatch = useMatchStore((s) => s.loadOnlineMatch);
+  const [practiceShadow, setPracticeShadow] = useState(false);
   const [resuming, setResuming] = useState(false);
   const navLockRef = useRef(false);
   const mountedRef = useRef(true);
@@ -117,6 +118,7 @@ export default function PlayTabScreen() {
       mode: 'practice',
       myName: profile.username,
       personality,
+      isShadow: practiceShadow,
     });
     router.push('/match/local-practice');
   };
@@ -287,6 +289,7 @@ export default function PlayTabScreen() {
                   ? `Room ${activePlayableMatch.room_code}`
                   : 'Ranked Duel'}{' '}
                 · Round {activePlayableMatch.current_round} / 25
+                {activePlayableMatch.is_shadow ? ' · Shadow' : ''}
               </Text>
             </View>
             <Text style={[styles.resumeCta, { color: theme.surge }]}>
@@ -410,6 +413,81 @@ export default function PlayTabScreen() {
               Offline · No Timer
             </Text>
           </View>
+
+          {/* Classic vs Shadow (Hidden Energy) Toggle */}
+          <View style={styles.practiceRuleRow}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setPracticeShadow(false)}
+              style={({ pressed }) => [
+                styles.rulePill,
+                {
+                  backgroundColor: !practiceShadow ? theme.surfaceElevated : theme.bg,
+                  borderColor: !practiceShadow ? theme.p1 : theme.border,
+                  opacity: pressed ? 0.78 : 1,
+                },
+              ]}
+            >
+              <Ionicons
+                name="eye-outline"
+                size={14}
+                color={!practiceShadow ? theme.p1 : theme.textMuted}
+              />
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.84}
+                style={[
+                  styles.rulePillText,
+                  { color: !practiceShadow ? theme.p1 : theme.textMuted },
+                ]}
+              >
+                Classic
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setPracticeShadow(true)}
+              style={({ pressed }) => [
+                styles.rulePill,
+                {
+                  backgroundColor: practiceShadow ? theme.surfaceElevated : theme.bg,
+                  borderColor: practiceShadow ? theme.surge : theme.border,
+                  opacity: pressed ? 0.78 : 1,
+                },
+              ]}
+            >
+              <Ionicons
+                name="eye-off-outline"
+                size={14}
+                color={practiceShadow ? theme.surge : theme.textMuted}
+              />
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.84}
+                style={[
+                  styles.rulePillText,
+                  { color: practiceShadow ? theme.surge : theme.textMuted },
+                ]}
+              >
+                Shadow Mode
+              </Text>
+            </Pressable>
+          </View>
+
+          {practiceShadow && (
+            <View
+              style={[
+                styles.shadowHintBar,
+                { backgroundColor: theme.bg, borderColor: theme.surge },
+              ]}
+            >
+              <Text style={[styles.shadowHintText, { color: theme.surge }]}>
+                🕶️ Rival’s Energy shows only HIGH / MID / LOW · Exact bids unlock at Match Over.
+              </Text>
+            </View>
+          )}
 
           <View style={styles.aiButtons}>
             {botOpponents.map((bot) => (
@@ -610,6 +688,27 @@ const styles = StyleSheet.create({
   practiceTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 7, flex: 1, minWidth: 0 },
   sectionTitle: { fontSize: 16, fontWeight: '900' },
   offlineTag: { fontSize: 12, fontWeight: '600', flexShrink: 0 },
+  practiceRuleRow: { flexDirection: 'row', gap: 8 },
+  rulePill: {
+    flex: 1,
+    minHeight: 40,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+  },
+  rulePillText: { fontSize: 12, fontWeight: '800' },
+  shadowHintBar: {
+    borderRadius: 10,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+  },
+  shadowHintText: { fontSize: 11.5, fontWeight: '700', lineHeight: 16 },
   aiButtons: { flexDirection: 'row', gap: 9 },
   aiChip: {
     flex: 1,

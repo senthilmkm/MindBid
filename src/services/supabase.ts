@@ -63,6 +63,7 @@ export interface MatchRow {
   win_line: number[] | null;
   biggest_bluff: BiggestBluff | null;
   rematch_match_id?: string | null;
+  is_shadow?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -139,9 +140,13 @@ export async function deleteMyAccount(): Promise<void> {
 }
 
 export async function createFriendRoom(
-  mode: 'friend_live' | 'friend_async' = 'friend_async'
+  mode: 'friend_live' | 'friend_async' = 'friend_async',
+  isShadow = false
 ): Promise<MatchRow> {
-  const { data, error } = await supabase.rpc('create_friend_room', { p_mode: mode });
+  const payload = isShadow
+    ? { p_mode: mode, p_is_shadow: true }
+    : { p_mode: mode };
+  const { data, error } = await supabase.rpc('create_friend_room', payload);
   if (error || !data) throw new Error(error?.message ?? 'Could not create room');
   return data as MatchRow;
 }

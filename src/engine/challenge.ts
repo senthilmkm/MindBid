@@ -7,6 +7,7 @@ export interface BoardChallenge {
   targetEnergy: number;
   targetRounds: number;
   challengerName: string;
+  isShadow?: boolean;
 }
 
 export interface BoardChallengeVerdict {
@@ -35,11 +36,11 @@ export const PERSONALITY_DISPLAY_NAME: Record<BotPersonality, string> = {
 };
 
 const CHALLENGE_CODE_RE =
-  /MB-([A-Z0-9]{1,8})-([SBH])-([A-Z0-9]{1,3})-([A-Z0-9]{1,2})-([A-Za-z0-9_]{1,16})/i;
+  /MB-([A-Z0-9]{1,8})-([SBH])-([A-Z0-9]{1,3})-([A-Z0-9]{1,2})-([A-Za-z0-9_]{1,16})(-SH)?/i;
 
 /**
  * Encodes a deterministic MindBid board + target score into a compact, shareable dare code.
- * Example: MB-3Z8Q-B-16-8-EchoKing
+ * Example: MB-3Z8Q-B-16-8-EchoKing (or MB-3Z8Q-B-16-8-EchoKing-SH for Shadow Mode)
  */
 export function encodeBoardChallenge(challenge: BoardChallenge): string {
   const safeSeed = Math.max(1, Math.min(2147483647, Math.floor(Math.abs(challenge.seed))));
@@ -50,7 +51,8 @@ export function encodeBoardChallenge(challenge: BoardChallenge): string {
     .replace(/[^A-Za-z0-9_]/g, '')
     .slice(0, 16) || 'Rival';
 
-  return `MB-${safeSeed.toString(36).toUpperCase()}-${pCode}-${safeEnergy.toString(36).toUpperCase()}-${safeRounds.toString(36).toUpperCase()}-${slug}`;
+  const base = `MB-${safeSeed.toString(36).toUpperCase()}-${pCode}-${safeEnergy.toString(36).toUpperCase()}-${safeRounds.toString(36).toUpperCase()}-${slug}`;
+  return challenge.isShadow ? `${base}-SH` : base;
 }
 
 /**
@@ -61,7 +63,7 @@ export function decodeBoardChallenge(raw: string | null | undefined): BoardChall
   const match = raw.trim().match(CHALLENGE_CODE_RE);
   if (!match) return null;
 
-  const [, seedStr, pCodeRaw, energyStr, roundsStr, nameSlug] = match;
+  const [, seedStr, pCodeRaw, energyStr, roundsStr, nameSlug, shadowFlag] = match;
   const seed = parseInt(seedStr, 36);
   const personality = CODE_TO_PERSONALITY[pCodeRaw.toUpperCase()];
   const targetEnergy = parseInt(energyStr, 36);
@@ -87,6 +89,7 @@ export function decodeBoardChallenge(raw: string | null | undefined): BoardChall
     targetEnergy,
     targetRounds,
     challengerName: nameSlug,
+    ...(shadowFlag ? { isShadow: true } : {}),
   };
 }
 
@@ -154,13 +157,19 @@ export function formatChallengeShareText(
   awardLine?: string | null
 ): string {
   const code = encodeBoardChallenge(challenge);
+  const modePrefix = challenge.isShadow
+    ? '🕶️ I just beat this MindBid SHADOW board blind'
+    : '🎯 I just beat this MindBid board';
   const header = awardLine
-    ? `🎯 I just beat this MindBid board with ${challenge.targetEnergy}⚡ left (${awardLine})!`
-    : `🎯 I just beat this MindBid board with ${challenge.targetEnergy}⚡ left!`;
+    ? `${modePrefix} with ${challenge.targetEnergy}⚡ left (${awardLine})!`
+    : `${modePrefix} with ${challenge.targetEnergy}⚡ left!`;
+  const darePitch = challenge.isShadow
+    ? 'Think you can win the EXACT same 5×5 board without seeing the rival’s Energy or bids?'
+    : 'Think you can outsmart the EXACT same 5×5 board & Mystery Square?';
 
   return [
     header,
-    `Think you can outsmart the EXACT same 5×5 board & Mystery Square?`,
+    darePitch,
     '',
     `Tap to play my board: mindbid://challenge/${code}`,
     `Or paste Dare Code in MindBid → Friends: ${code}`,

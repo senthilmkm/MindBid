@@ -48,6 +48,7 @@ interface MatchStoreState {
   matchId: string | null;
   mode: GameMode;
   isOnline: boolean;
+  isShadow: boolean;
   roomCode: string | null;
   waitingForFriend: boolean;
   rematchMatchId: string | null;
@@ -80,6 +81,7 @@ interface MatchStoreState {
     personality?: BotPersonality;
     seed?: number;
     challenge?: BoardChallenge | null;
+    isShadow?: boolean;
   }) => void;
 
   loadOnlineMatch: (matchId: string, myUserId: string, myName: string) => Promise<void>;
@@ -215,14 +217,20 @@ function mapMatchRowToEngine(row: MatchRow, prevHistory: RoundResult[]): MatchEn
   };
 }
 
-function triggerResultEffects(result: RoundResult, mySlot: PlayerSlot, finished: boolean, winnerSlot: PlayerSlot | null): void {
+function triggerResultEffects(
+  result: RoundResult,
+  mySlot: PlayerSlot,
+  finished: boolean,
+  winnerSlot: PlayerSlot | null,
+  isShadow: boolean
+): void {
   if (finished && winnerSlot === mySlot) {
     soundFx.matchVictory();
     return;
   }
   const myBid = mySlot === 1 ? result.p1Bid : result.p2Bid;
   const oppBid = mySlot === 1 ? result.p2Bid : result.p1Bid;
-  if (result.tag === 'BAITED' && myBid === 0 && oppBid > 0) {
+  if (!isShadow && result.tag === 'BAITED' && myBid === 0 && oppBid > 0) {
     soundFx.baited();
     return;
   }
@@ -266,6 +274,7 @@ export const useMatchStore = create<MatchStoreState>((set, get) => ({
   matchId: null,
   mode: 'practice',
   isOnline: false,
+  isShadow: false,
   roomCode: null,
   waitingForFriend: false,
   rematchMatchId: null,
@@ -294,6 +303,7 @@ export const useMatchStore = create<MatchStoreState>((set, get) => ({
     personality = 'bluffer',
     seed,
     challenge = null,
+    isShadow = false,
   }) => {
     clearTimersAndChannel();
 
@@ -323,6 +333,7 @@ export const useMatchStore = create<MatchStoreState>((set, get) => ({
       matchId: `local-${resolvedSeed}`,
       mode,
       isOnline: false,
+      isShadow: mode === 'practice' && Boolean(isShadow),
       roomCode: null,
       waitingForFriend: false,
       rematchMatchId: null,
@@ -379,6 +390,7 @@ export const useMatchStore = create<MatchStoreState>((set, get) => ({
       matchId: row.id,
       mode: row.mode,
       isOnline: true,
+      isShadow: Boolean(row.is_shadow),
       roomCode: row.room_code,
       waitingForFriend: row.status === 'waiting',
       rematchMatchId: row.rematch_match_id ?? null,
@@ -474,18 +486,21 @@ export const useMatchStore = create<MatchStoreState>((set, get) => ({
 
     const nextEngine = mapMatchRowToEngine(row, prev.engine.history);
     const myEnergy = mySlot === 1 ? row.p1_energy : row.p2_energy;
+    const nextIsShadow = typeof row.is_shadow === 'boolean' ? row.is_shadow : prev.isShadow;
 
     if (roundJustResolved && newRoundRes) {
       triggerResultEffects(
         newRoundRes,
         mySlot,
         nextEngine.status === 'finished',
-        nextEngine.winnerSlot
+        nextEngine.winnerSlot,
+        nextIsShadow
       );
     }
 
     set({
       waitingForFriend: row.status === 'waiting',
+      isShadow: nextIsShadow,
       rematchMatchId: row.rematch_match_id ?? prev.rematchMatchId,
       engine: nextEngine,
       myLocked: mySlot === 1 ? row.p1_locked : row.p2_locked,
@@ -572,7 +587,8 @@ export const useMatchStore = create<MatchStoreState>((set, get) => ({
         res,
         1,
         nextEngine.status === 'finished',
-        nextEngine.winnerSlot
+        nextEngine.winnerSlot,
+        cur.isShadow
       );
 
       botPlannedBid = null;
@@ -683,6 +699,7 @@ export const useMatchStore = create<MatchStoreState>((set, get) => ({
   cleanup: () => {
     clearTimersAndChannel();
     set({
+      isShadow: false,
       revealQueue: null,
       errorMessage: null,
       rematchMatchId: null,

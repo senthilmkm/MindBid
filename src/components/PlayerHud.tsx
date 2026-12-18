@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { getShadowEnergyGauge } from '../engine';
 import { AppTheme } from '../theme/themes';
 
 interface PlayerHudProps {
@@ -11,6 +12,7 @@ interface PlayerHudProps {
   opponentEnergy: number;
   opponentTiles: number;
   opponentLocked: boolean;
+  hideOpponentEnergy?: boolean;
   compact?: boolean;
   theme: AppTheme;
 }
@@ -24,9 +26,21 @@ export function PlayerHud({
   opponentEnergy,
   opponentTiles,
   opponentLocked,
+  hideOpponentEnergy = false,
   compact = false,
   theme,
 }: PlayerHudProps) {
+  const shadowGauge = hideOpponentEnergy
+    ? getShadowEnergyGauge(opponentEnergy)
+    : null;
+  const shadowGaugeColor =
+    shadowGauge?.level === 'high'
+      ? theme.surge
+      : shadowGauge?.level === 'mid'
+        ? theme.activeBid
+        : shadowGauge?.level === 'low'
+          ? theme.danger
+          : theme.textMuted;
   return (
     <View style={styles.row}>
       {/* You */}
@@ -108,14 +122,49 @@ export function PlayerHud({
           )}
         </View>
         <View style={styles.bottomLine}>
-          <Text
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.85}
-            style={[styles.energy, compact && styles.energyCompact, { color: theme.text }]}
-          >
-            {opponentEnergy}⚡
-          </Text>
+          {shadowGauge ? (
+            <View
+              accessibilityLabel={`Rival Energy ${shadowGauge.label}`}
+              style={styles.shadowGaugeWrap}
+            >
+              <View style={styles.shadowBars}>
+                {[0, 1, 2].map((barIdx) => (
+                  <View
+                    key={barIdx}
+                    style={[
+                      styles.shadowBar,
+                      {
+                        height: barIdx === 0 ? 7 : barIdx === 1 ? 12 : 17,
+                        backgroundColor:
+                          barIdx < shadowGauge.bars ? shadowGaugeColor : theme.border,
+                      },
+                    ]}
+                  />
+                ))}
+              </View>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.85}
+                style={[
+                  styles.shadowLabel,
+                  compact && styles.shadowLabelCompact,
+                  { color: shadowGaugeColor },
+                ]}
+              >
+                {shadowGauge.label}
+              </Text>
+            </View>
+          ) : (
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+              style={[styles.energy, compact && styles.energyCompact, { color: theme.text }]}
+            >
+              {opponentEnergy}⚡
+            </Text>
+          )}
           <Text
             numberOfLines={1}
             adjustsFontSizeToFit
@@ -195,6 +244,31 @@ const styles = StyleSheet.create({
   },
   energyCompact: {
     fontSize: 19,
+  },
+  shadowGaugeWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    minHeight: 24,
+  },
+  shadowBars: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 2.5,
+    height: 18,
+  },
+  shadowBar: {
+    width: 5,
+    borderRadius: 2,
+  },
+  shadowLabel: {
+    fontSize: 16,
+    fontWeight: '900',
+    letterSpacing: 0.4,
+    fontVariant: ['tabular-nums'],
+  },
+  shadowLabelCompact: {
+    fontSize: 14,
   },
   tiles: {
     fontSize: 12,
