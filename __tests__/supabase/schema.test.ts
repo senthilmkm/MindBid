@@ -27,6 +27,10 @@ describe('MindBid Backend — Supabase SQL Schema & Anti-Cheat Integrity Regress
     path.join(root, 'supabase', 'migrations', '008_leave_friend_match.sql'),
     'utf8'
   );
+  const matchmakingSql = fs.readFileSync(
+    path.join(root, 'supabase', 'migrations', '009_matchmaking_widening.sql'),
+    'utf8'
+  );
   const webhookSrc = fs.readFileSync(
     path.join(root, 'supabase', 'functions', 'revenuecat-webhook', 'index.ts'),
     'utf8'
@@ -117,5 +121,14 @@ describe('MindBid Backend — Supabase SQL Schema & Anti-Cheat Integrity Regress
     expect(leaveSql).toContain("status = 'abandoned'");
     expect(leaveSql).toContain("win_reason = 'forfeit'");
     expect(leaveSql).toContain('grant execute on function public.leave_friend_match(uuid) to authenticated;');
+  });
+
+  test('Migration 009 serializes join_matchmaking, prevents double-match, and widens after 3s', () => {
+    expect(matchmakingSql).toContain('create or replace function public.join_matchmaking()');
+    expect(matchmakingSql).toContain('pg_advisory_xact_lock');
+    expect(matchmakingSql).toContain("interval '15 seconds'");
+    expect(matchmakingSql).toContain("interval '3 seconds'");
+    expect(matchmakingSql).toContain('on conflict (user_id) do update set elo = excluded.elo;');
+    expect(matchmakingSql).toContain('grant execute on function public.join_matchmaking() to authenticated;');
   });
 });

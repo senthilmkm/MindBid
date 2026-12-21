@@ -46,7 +46,9 @@ export default function MatchmakingScreen() {
     let channel: ReturnType<typeof subscribeToNewMatchedGame> | null = null;
     let countdown: ReturnType<typeof setInterval> | null = null;
     let pollTimer: ReturnType<typeof setInterval> | null = null;
+    let retryTimer: ReturnType<typeof setInterval> | null = null;
     let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
+    let retrying = false;
     let unmounted = false;
 
     const clearAll = () => {
@@ -57,6 +59,10 @@ export default function MatchmakingScreen() {
       if (pollTimer) {
         clearInterval(pollTimer);
         pollTimer = null;
+      }
+      if (retryTimer) {
+        clearInterval(retryTimer);
+        retryTimer = null;
       }
       if (fallbackTimer) {
         clearTimeout(fallbackTimer);
@@ -117,7 +123,8 @@ export default function MatchmakingScreen() {
         return;
       }
 
-      const searchSinceIso = new Date(Date.now() - 5000).toISOString();
+      // 60s window absorbs device clock skew so poll fallback never misses a newly created match
+      const searchSinceIso = new Date(Date.now() - 60000).toISOString();
 
       channel = subscribeToNewMatchedGame(profile.id, (match) => {
         void enterOnlineMatch(match.id);
@@ -153,6 +160,29 @@ export default function MatchmakingScreen() {
           }
         });
       }, 1500);
+
+      // 2.5s queue re-check triggers widened-Rating pairing after 3s and recovers from any simultaneous-tap race
+      retryTimer = setInterval(() => {
+        if (unmounted || resolvedRef.current || retrying) return;
+        retrying = true;
+        void joinMatchmaking()
+          .then((retryRes) => {
+            if (unmounted || resolvedRef.current) return;
+            if (retryRes.status === 'matched' && retryRes.match_id) {
+              void enterOnlineMatch(retryRes.match_id);
+            } else if (retryRes.status === 'daily_limit_reached') {
+              resolvedRef.current = true;
+              clearAll();
+              router.replace('/paywall?reason=daily_limit');
+            }
+          })
+          .catch(() => {
+            // Keep waiting; 10s countdown handles final fallback cleanly
+          })
+          .finally(() => {
+            retrying = false;
+          });
+      }, 2500);
 
       let remaining = MATCHMAKING_TIMEOUT_SECONDS;
       countdown = setInterval(() => {
