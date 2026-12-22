@@ -31,6 +31,10 @@ describe('MindBid Backend — Supabase SQL Schema & Anti-Cheat Integrity Regress
     path.join(root, 'supabase', 'migrations', '009_matchmaking_widening.sql'),
     'utf8'
   );
+  const friendLimitSql = fs.readFileSync(
+    path.join(root, 'supabase', 'migrations', '010_friend_room_limit.sql'),
+    'utf8'
+  );
   const webhookSrc = fs.readFileSync(
     path.join(root, 'supabase', 'functions', 'revenuecat-webhook', 'index.ts'),
     'utf8'
@@ -130,5 +134,13 @@ describe('MindBid Backend — Supabase SQL Schema & Anti-Cheat Integrity Regress
     expect(matchmakingSql).toContain("interval '3 seconds'");
     expect(matchmakingSql).toContain('on conflict (user_id) do update set elo = excluded.elo;');
     expect(matchmakingSql).toContain('grant execute on function public.join_matchmaking() to authenticated;');
+  });
+
+  test('Migration 010 enforces max 5 concurrent open friend rooms and auto-expires 24h stale waiting rooms', () => {
+    expect(friendLimitSql).toContain('create or replace function public.create_friend_room');
+    expect(friendLimitSql).toContain('pg_advisory_xact_lock');
+    expect(friendLimitSql).toContain("interval '24 hours'");
+    expect(friendLimitSql).toContain('v_open_count >= 5');
+    expect(friendLimitSql).toContain('grant execute on function public.create_friend_room(text, boolean) to authenticated;');
   });
 });

@@ -89,6 +89,7 @@ export default function FriendsTabScreen() {
       if (mountedRef.current) router.push(`/match/${match.id}`);
     } catch (err) {
       busyRef.current = false;
+      void refreshActiveMatches();
       if (mountedRef.current) {
         setError(err instanceof Error ? err.message : 'Failed to create room');
       }
