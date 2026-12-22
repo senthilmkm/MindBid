@@ -22,6 +22,7 @@ import {
   getLocalDateKey,
   getOnlineQuotaStatus,
   getRankTier,
+  LIVE_ONLINE_DISPLAY_THRESHOLD,
 } from '../../src/engine';
 import { useAppStore } from '../../src/store/useAppStore';
 import { useMatchStore } from '../../src/store/useMatchStore';
@@ -35,6 +36,7 @@ export default function PlayTabScreen() {
   const activeOnlineMatches = useAppStore((s) => s.activeOnlineMatches);
   const matchHistory = useAppStore((s) => s.matchHistory);
   const currentWinStreak = useAppStore((s) => s.currentWinStreak);
+  const liveOnlineCount = useAppStore((s) => s.liveOnlineCount);
   const soundEnabled = useAppStore((s) => s.soundEnabled);
   const toggleSound = useAppStore((s) => s.toggleSound);
   const refreshActiveMatches = useAppStore((s) => s.refreshActiveMatches);
@@ -309,11 +311,26 @@ export default function PlayTabScreen() {
           <View style={[styles.arenaGlowBar, { backgroundColor: theme.p1 }]} />
 
           <View style={styles.arenaTopRow}>
-            <View style={[styles.modePill, { backgroundColor: theme.bg, borderColor: theme.border }]}>
-              <Ionicons name="flash" size={12} color={theme.activeBid} />
-              <Text numberOfLines={1} style={[styles.modePillText, { color: theme.text }]}>
-                RANKED 1V1
-              </Text>
+            <View style={styles.arenaPillsLeft}>
+              <View style={[styles.modePill, { backgroundColor: theme.bg, borderColor: theme.border }]}>
+                <Ionicons name="flash" size={12} color={theme.activeBid} />
+                <Text numberOfLines={1} style={[styles.modePillText, { color: theme.text }]}>
+                  RANKED 1V1
+                </Text>
+              </View>
+              {liveOnlineCount >= LIVE_ONLINE_DISPLAY_THRESHOLD && (
+                <View
+                  style={[
+                    styles.livePill,
+                    { backgroundColor: 'rgba(34,197,94,0.14)', borderColor: theme.success },
+                  ]}
+                >
+                  <View style={[styles.liveDot, { backgroundColor: theme.success }]} />
+                  <Text numberOfLines={1} style={[styles.livePillText, { color: theme.success }]}>
+                    {liveOnlineCount} Online
+                  </Text>
+                </View>
+              )}
             </View>
             <Text
               numberOfLines={1}
@@ -631,6 +648,32 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     gap: 8,
+  },
+  arenaPillsLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexShrink: 1,
+  },
+  livePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+    flexShrink: 1,
+  },
+  liveDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 99,
+  },
+  livePillText: {
+    fontSize: 10,
+    fontWeight: '900',
+    fontVariant: ['tabular-nums'],
   },
   modePill: {
     flexDirection: 'row',

@@ -90,9 +90,11 @@ interface AppStoreState {
   bestDailyStreak: number;
   lastDailyStreakDate: string | null;
   lifetimePriceString: string;
+  liveOnlineCount: number;
 
   bootstrap: () => Promise<void>;
   getTheme: () => AppTheme;
+  setLiveOnlineCount: (count: number) => void;
   completeTutorial: () => Promise<void>;
   resetTutorial: () => Promise<void>;
   setTheme: (themeId: ThemeId) => Promise<void>;
@@ -138,8 +140,14 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
   bestDailyStreak: 0,
   lastDailyStreakDate: null,
   lifetimePriceString: DEFAULT_LIFETIME_PRICE,
+  liveOnlineCount: 0,
 
   getTheme: () => THEMES[get().themeId] ?? THEMES.midnight,
+
+  setLiveOnlineCount: (count: number) => {
+    const safe = Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0;
+    set({ liveOnlineCount: safe });
+  },
 
   bootstrap: async () => {
     if (inFlightBootstrap) {
@@ -546,6 +554,7 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
       dailyStreak: 0,
       bestDailyStreak: 0,
       lastDailyStreakDate: null,
+      liveOnlineCount: 0,
     });
   },
 

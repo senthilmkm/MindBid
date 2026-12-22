@@ -431,3 +431,29 @@ export function subscribeToNewMatchedGame(
     )
     .subscribe();
 }
+
+/**
+ * Joins a lightweight shared Realtime Presence channel keyed by userId
+ * to count unique live players currently using MindBid (zero DB writes).
+ */
+export function subscribeToOnlinePresence(
+  userId: string,
+  onCountChange: (count: number) => void
+): RealtimeChannel {
+  const channel = supabase.channel('mindbid:online', {
+    config: { presence: { key: userId } },
+  });
+
+  channel
+    .on('presence', { event: 'sync' }, () => {
+      const state = channel.presenceState();
+      onCountChange(Object.keys(state).length);
+    })
+    .subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        void channel.track({ online_at: new Date().toISOString() }).catch(() => {});
+      }
+    });
+
+  return channel;
+}

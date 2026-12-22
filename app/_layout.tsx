@@ -1,9 +1,10 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { registerForPushNotifications } from '../src/services/notifications';
+import { subscribeToOnlinePresence, supabase } from '../src/services/supabase';
 import { useAppStore } from '../src/store/useAppStore';
 
 interface ErrorBoundaryState {
@@ -47,6 +48,7 @@ export default function RootLayout() {
   const bootstrap = useAppStore((s) => s.bootstrap);
   const isOnlineAuthenticated = useAppStore((s) => s.isOnlineAuthenticated);
   const userId = useAppStore((s) => s.userId);
+  const setLiveOnlineCount = useAppStore((s) => s.setLiveOnlineCount);
   const theme = useAppStore((s) => s.getTheme());
 
   useEffect(() => {
@@ -58,6 +60,46 @@ export default function RootLayout() {
       void registerForPushNotifications(userId);
     }
   }, [isOnlineAuthenticated, userId]);
+
+  // Foreground-only Realtime Presence counter (automatically disconnects when backgrounded)
+  useEffect(() => {
+    if (!isOnlineAuthenticated || !userId) {
+      setLiveOnlineCount(0);
+      return;
+    }
+
+    let channel: ReturnType<typeof subscribeToOnlinePresence> | null = null;
+
+    const connect = () => {
+      if (channel) return;
+      channel = subscribeToOnlinePresence(userId, setLiveOnlineCount);
+    };
+
+    const disconnect = () => {
+      if (!channel) return;
+      const toRemove = channel;
+      channel = null;
+      void supabase.removeChannel(toRemove);
+    };
+
+    if (AppState.currentState === 'active') {
+      connect();
+    }
+
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        connect();
+      } else {
+        disconnect();
+      }
+    });
+
+    return () => {
+      sub.remove();
+      disconnect();
+      setLiveOnlineCount(0);
+    };
+  }, [isOnlineAuthenticated, userId, setLiveOnlineCount]);
 
   return (
     <AppErrorBoundary>

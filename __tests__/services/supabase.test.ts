@@ -13,6 +13,8 @@ const mockFrom = jest.fn();
 const mockChannelOn = jest.fn();
 const mockChannelSubscribe = jest.fn();
 const mockChannelSend = jest.fn();
+const mockChannelTrack = jest.fn();
+const mockChannelPresenceState = jest.fn();
 const mockChannel = jest.fn();
 
 jest.mock('@supabase/supabase-js', () => ({
@@ -54,6 +56,7 @@ import {
   submitOnlineBid,
   subscribeToMatch,
   subscribeToNewMatchedGame,
+  subscribeToOnlinePresence,
   updateProfileFields,
 } from '../../src/services/supabase';
 
@@ -64,9 +67,13 @@ describe('MindBid Supabase Service Regression (100% Coverage)', () => {
       on: mockChannelOn,
       subscribe: mockChannelSubscribe,
       send: mockChannelSend,
+      track: mockChannelTrack,
+      presenceState: mockChannelPresenceState,
     };
     mockChannelOn.mockReturnValue(chObj);
     mockChannelSubscribe.mockReturnValue(chObj);
+    mockChannelTrack.mockResolvedValue('ok');
+    mockChannelPresenceState.mockReturnValue({});
     mockChannel.mockReturnValue(chObj);
   });
 
@@ -452,5 +459,22 @@ describe('MindBid Supabase Service Regression (100% Coverage)', () => {
     qCb({ new: { id: 'm2', mode: 'ranked', status: 'active' } });
     qCb({ new: { id: 'm3', mode: 'friend_live', status: 'waiting' } });
     expect(onMatched).toHaveBeenCalledTimes(1);
+
+    // Online Presence subscription (sync count + SUBSCRIBED track success & error + non-SUBSCRIBED no-op)
+    const onCount = jest.fn();
+    subscribeToOnlinePresence('u1', onCount);
+    const syncCb = mockChannelOn.mock.calls[3][2] as () => void;
+    mockChannelPresenceState.mockReturnValueOnce({ u1: [{}], u2: [{}], u3: [{}] });
+    syncCb();
+    expect(onCount).toHaveBeenCalledWith(3);
+
+    const subStatusCb = mockChannelSubscribe.mock.calls[2][0] as (status: string) => void;
+    subStatusCb('CLOSED');
+    expect(mockChannelTrack).not.toHaveBeenCalled();
+
+    mockChannelTrack.mockRejectedValueOnce(new Error('transient'));
+    subStatusCb('SUBSCRIBED');
+    await Promise.resolve();
+    expect(mockChannelTrack).toHaveBeenCalledTimes(1);
   });
 });

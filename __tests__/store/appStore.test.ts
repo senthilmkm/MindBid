@@ -650,5 +650,13 @@ describe('MindBid App Store Regression (100% Coverage)', () => {
     expect(useAppStore.getState().dailyCompletedKey).toBe('2026-12-22');
     expect(useAppStore.getState().dailyStreak).toBe(2);
     expect(useAppStore.getState().lastDailyStreakDate).toBe('2026-12-21');
+
+    // 6. setLiveOnlineCount clamps non-finite and negative values safely
+    useAppStore.getState().setLiveOnlineCount(14.9);
+    expect(useAppStore.getState().liveOnlineCount).toBe(14);
+    useAppStore.getState().setLiveOnlineCount(-5);
+    expect(useAppStore.getState().liveOnlineCount).toBe(0);
+    useAppStore.getState().setLiveOnlineCount(Number.NaN);
+    expect(useAppStore.getState().liveOnlineCount).toBe(0);
   });
 });

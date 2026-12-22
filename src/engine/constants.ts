@@ -12,6 +12,7 @@ export const ASYNC_ROUND_HOURS = 24;
 export const FREE_DAILY_ONLINE_LIMIT = 3;
 export const MATCHMAKING_TIMEOUT_SECONDS = 10;
 export const BAIT_THRESHOLD = 18;
+export const LIVE_ONLINE_DISPLAY_THRESHOLD = 10;
 
 export const LEGAL_URLS = {
   marketing: 'https://senthilmkm.github.io/MindBid/',
