@@ -1,7 +1,12 @@
 export const BOARD_SIZE = 5;
 export const TOTAL_TILES = BOARD_SIZE * BOARD_SIZE;
 export const START_ENERGY = 100;
+export const TIGHT_TANK_ENERGY = 65;
 export const SURGE_ENERGY_BONUS = 25;
+export const ENERGY_SIPHON_AMOUNT = 15;
+export const CLASH_PENALTY_AMOUNT = 5;
+export const CENTER_BOUNTY_BONUS = 15;
+export const CENTER_TILE_INDEX = 12;
 export const LIVE_ROUND_SECONDS = 10;
 export const ASYNC_ROUND_HOURS = 24;
 export const FREE_DAILY_ONLINE_LIMIT = 3;
@@ -24,7 +29,33 @@ export type RoundOutcome = 1 | 2 | 3;
 
 export type RoundTag = 'BAITED' | 'BY_ONE' | 'SNIPE' | 'CLASH' | 'SURGE' | 'NORMAL';
 
-export type MysteryReward = 'energy_jackpot' | 'bid_refund' | 'double_claim';
+export type MysteryReward =
+  | 'energy_jackpot'
+  | 'bid_refund'
+  | 'double_claim'
+  | 'energy_siphon'
+  | 'rival_shatter';
+
+export type DailyTwistId =
+  | 'classic'
+  | 'shadow'
+  | 'tight_tank'
+  | 'double_mystery'
+  | 'clash_tax'
+  | 'center_bounty';
+
+export interface DailyTwist {
+  id: DailyTwistId;
+  emoji: string;
+  title: string;
+  shortLabel: string;
+  description: string;
+  startEnergy: number;
+  isShadow: boolean;
+  doubleMystery: boolean;
+  clashPenalty: number;
+  centerBounty: number;
+}
 
 export type MatchPointThreat = 'both' | 'mine' | 'opponent' | null;
 
@@ -57,6 +88,9 @@ export interface RoundResult {
   surgeWon: boolean;
   mysteryReward?: MysteryReward | null;
   bonusTileCoord?: string | null;
+  siphonAmount?: number | null;
+  centerBountyWon?: boolean;
+  clashPenaltyApplied?: number;
   baitVictim?: PlayerSlot;
 }
 
@@ -74,6 +108,11 @@ export interface MatchEngineState {
   surgeRound: number; // 1..25
   surgeTileIndex: number; // 0..24
   mysteryReward: MysteryReward;
+  secondSurgeRound?: number | null;
+  secondSurgeTileIndex?: number | null;
+  secondMysteryReward?: MysteryReward | null;
+  clashPenalty?: number;
+  centerBounty?: number;
   board: CellOwner[];
   p1Energy: number;
   p2Energy: number;

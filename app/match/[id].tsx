@@ -23,6 +23,7 @@ import { RevealOverlay } from '../../src/components/RevealOverlay';
 import { runAfterModalDismiss } from '../../src/components/safeNavigation';
 import { useResponsiveLayout } from '../../src/components/useResponsiveLayout';
 import {
+  CENTER_TILE_INDEX,
   countTiles,
   evaluateBoardChallenge,
   formatChallengeShareText,
@@ -70,6 +71,7 @@ export default function MatchArenaScreen() {
   const waitingForFriend = useMatchStore((s) => s.waitingForFriend);
   const rematchMatchId = useMatchStore((s) => s.rematchMatchId);
   const activeChallenge = useMatchStore((s) => s.activeChallenge);
+  const activeDailyTwist = useMatchStore((s) => s.activeDailyTwist);
   const mySlot = useMatchStore((s) => s.mySlot);
   const myName = useMatchStore((s) => s.myName);
   const opponentName = useMatchStore((s) => s.opponentName);
@@ -251,7 +253,7 @@ export default function MatchArenaScreen() {
           dayKey: todayKey,
           won: myWon,
           tilesOwned: myTiles,
-          energyLeft: myEnergy,
+          energyLeft: Math.min(125, myEnergy),
           roundsPlayed: Math.max(1, engine.history.length),
         });
       }
@@ -675,6 +677,8 @@ export default function MatchArenaScreen() {
       revealQueue.tag === 'BY_ONE' ||
       revealQueue.tag === 'CLASH' ||
       revealQueue.surgeWon ||
+      Boolean(revealQueue.centerBountyWon) ||
+      (revealQueue.clashPenaltyApplied ?? 0) > 0 ||
       engine.winReason === '4_in_a_row' ||
       isCloseShadow;
     if (!isBig) return;
@@ -726,10 +730,18 @@ export default function MatchArenaScreen() {
             ? ' · Mystery: Bid Refunded!'
             : inspectedRound.mysteryReward === 'double_claim' && inspectedRound.bonusTileCoord
               ? ` · Mystery: +${inspectedRound.bonusTileCoord}!`
-              : ' · Mystery: +25⚡!'
-          : inspectedRound.tag === 'BY_ONE'
-            ? ' · By 1!'
-            : '';
+              : inspectedRound.mysteryReward === 'energy_siphon'
+                ? ` · Mystery: Stole ${inspectedRound.siphonAmount ?? 15}⚡!`
+                : inspectedRound.mysteryReward === 'rival_shatter' && inspectedRound.bonusTileCoord
+                  ? ` · Mystery: Shattered ${inspectedRound.bonusTileCoord}!`
+                  : ' · Mystery: +25⚡!'
+          : inspectedRound.centerBountyWon
+            ? ' · Center Bounty +15⚡!'
+            : (inspectedRound.clashPenaltyApplied ?? 0) > 0
+              ? ` · Clash Tax -${inspectedRound.clashPenaltyApplied}⚡!`
+              : inspectedRound.tag === 'BY_ONE'
+                ? ' · By 1!'
+                : '';
     return `R${inspectedRound.round} (${inspectedRound.coord}): You ${myB}⚡ vs ${oppB}⚡ · ${outcome}${extra}`;
   };
 
@@ -787,6 +799,10 @@ export default function MatchArenaScreen() {
               >
                 Room {roomCode}
                 {isShadow ? ' · 🕶️ SHADOW' : ''}
+              </Text>
+            ) : activeDailyTwist && activeDailyTwist.id !== 'classic' && !waitingForFriend ? (
+              <Text numberOfLines={1} style={[styles.roomTag, { color: theme.surge }]}>
+                {activeDailyTwist.shortLabel}
               </Text>
             ) : isShadow && !waitingForFriend ? (
               <Text numberOfLines={1} style={[styles.roomTag, { color: theme.surge }]}>
@@ -1027,11 +1043,15 @@ export default function MatchArenaScreen() {
                   ? `🚨 MATCH POINT — Win ${indexToCoord(activeTileIndex)} to win the match!`
                   : matchPointThreat === 'opponent'
                     ? `🛡️ DANGER — Block ${indexToCoord(activeTileIndex)} or rival wins!`
-                    : engine.currentRound === engine.surgeRound
-                      ? `❓ MYSTERY SQUARE ${indexToCoord(activeTileIndex)} — Winner opens a hidden reward!`
-                      : `Bidding on ${indexToCoord(activeTileIndex)} · Higher bid wins it${
-                          nextTileIndex !== null ? ` · Next: ${indexToCoord(nextTileIndex)}` : ''
-                        }`}
+                    : engine.currentRound === engine.surgeRound ||
+                        (engine.secondSurgeRound != null &&
+                          engine.currentRound === engine.secondSurgeRound)
+                      ? `❓ MYSTERY SQUARE ${indexToCoord(activeTileIndex)} — Winner opens 1 of 5 hidden twists!`
+                      : (engine.centerBounty ?? 0) > 0 && activeTileIndex === CENTER_TILE_INDEX
+                        ? `🔥 CENTER BOUNTY on C3 — Winner gets +${engine.centerBounty}⚡ Energy!`
+                        : `Bidding on ${indexToCoord(activeTileIndex)} · Higher bid wins it${
+                            nextTileIndex !== null ? ` · Next: ${indexToCoord(nextTileIndex)}` : ''
+                          }`}
             </Text>
           </View>
         ) : null}
@@ -1084,6 +1104,12 @@ export default function MatchArenaScreen() {
               nextTileIndex={nextTileIndex}
               surgeTileIndex={engine.surgeTileIndex}
               surgeConsumed={engine.currentRound > engine.surgeRound}
+              secondSurgeTileIndex={engine.secondSurgeTileIndex ?? null}
+              secondSurgeConsumed={
+                engine.secondSurgeRound == null ||
+                engine.currentRound > engine.secondSurgeRound
+              }
+              centerBountyActive={(engine.centerBounty ?? 0) > 0}
               winLine={engine.winLine}
               lastClaimedIndex={isReviewMode ? null : engine.lastRoundResult?.tileIndex ?? null}
               inspectedTileIndex={inspectedRound?.tileIndex ?? null}

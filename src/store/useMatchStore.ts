@@ -8,9 +8,11 @@ import {
   computeBotBid,
   createInitialMatchState,
   createRandomSeed,
+  DailyTwist,
   GameMode,
   getDailyDateKey,
   getDailySeed,
+  getDailyTwist,
   getMysteryRewardForSeed,
   indexToCoord,
   LIVE_ROUND_SECONDS,
@@ -53,6 +55,7 @@ interface MatchStoreState {
   waitingForFriend: boolean;
   rematchMatchId: string | null;
   activeChallenge: BoardChallenge | null;
+  activeDailyTwist: DailyTwist | null;
 
   mySlot: PlayerSlot;
   myName: string;
@@ -81,6 +84,7 @@ interface MatchStoreState {
     personality?: BotPersonality;
     seed?: number;
     challenge?: BoardChallenge | null;
+    dailyTwist?: DailyTwist | null;
     isShadow?: boolean;
   }) => void;
 
@@ -254,11 +258,15 @@ function scheduleBotThink(
     botTimer = null;
     const s = get();
     if (s.engine.status !== 'active') return;
+    const effectiveSurgeRound =
+      s.engine.secondSurgeRound != null && s.engine.currentRound > s.engine.surgeRound
+        ? s.engine.secondSurgeRound
+        : s.engine.surgeRound;
     botPlannedBid = computeBotBid({
       board: s.engine.board,
       auctionOrder: s.engine.auctionOrder,
       currentRound: s.engine.currentRound,
-      surgeRound: s.engine.surgeRound,
+      surgeRound: effectiveSurgeRound,
       botSlot: 2,
       botEnergy: s.engine.p2Energy,
       opponentEnergy: s.engine.p1Energy,
@@ -280,6 +288,7 @@ export const useMatchStore = create<MatchStoreState>((set, get) => ({
   waitingForFriend: false,
   rematchMatchId: null,
   activeChallenge: null,
+  activeDailyTwist: null,
   mySlot: 1,
   myName: 'You',
   opponentName: 'Rival',
@@ -304,6 +313,7 @@ export const useMatchStore = create<MatchStoreState>((set, get) => ({
     personality = 'bluffer',
     seed,
     challenge = null,
+    dailyTwist = null,
     isShadow = false,
   }) => {
     clearTimersAndChannel();
@@ -316,8 +326,21 @@ export const useMatchStore = create<MatchStoreState>((set, get) => ({
           ? 202601
           : createRandomSeed());
 
+    const resolvedTwist: DailyTwist | null =
+      mode === 'daily' ? dailyTwist ?? getDailyTwist(getDailyDateKey()) : null;
+
     localBotRng = mode === 'daily' || mode === 'tutorial' ? mulberry32(resolvedSeed + 99) : null;
-    const engine = createInitialMatchState(resolvedSeed);
+    const engine = createInitialMatchState(
+      resolvedSeed,
+      resolvedTwist
+        ? {
+            startEnergy: resolvedTwist.startEnergy,
+            doubleMystery: resolvedTwist.doubleMystery,
+            clashPenalty: resolvedTwist.clashPenalty,
+            centerBounty: resolvedTwist.centerBounty,
+          }
+        : undefined
+    );
     const botLabel =
       opponentName ??
       (mode === 'daily'
@@ -334,18 +357,21 @@ export const useMatchStore = create<MatchStoreState>((set, get) => ({
       matchId: `local-${resolvedSeed}`,
       mode,
       isOnline: false,
-      isShadow: mode === 'practice' && Boolean(isShadow),
+      isShadow:
+        (mode === 'practice' && Boolean(isShadow)) ||
+        Boolean(resolvedTwist?.isShadow),
       roomCode: null,
       waitingForFriend: false,
       rematchMatchId: null,
       activeChallenge: challenge,
+      activeDailyTwist: resolvedTwist,
       mySlot: 1,
       myName,
       opponentName: botLabel,
       opponentElo,
       botPersonality: personality,
       engine,
-      currentBid: 10,
+      currentBid: Math.min(10, engine.p1Energy),
       myLocked: false,
       opponentLocked: false,
       roundDeadlineIso: null,
@@ -396,6 +422,7 @@ export const useMatchStore = create<MatchStoreState>((set, get) => ({
       waitingForFriend: row.status === 'waiting',
       rematchMatchId: row.rematch_match_id ?? null,
       activeChallenge: null,
+      activeDailyTwist: null,
       mySlot,
       myName,
       opponentName,
@@ -566,13 +593,17 @@ export const useMatchStore = create<MatchStoreState>((set, get) => ({
       botTimer = null;
       const cur = get();
       if (cur.engine.status !== 'active') return;
+      const effectiveSurgeRound =
+        cur.engine.secondSurgeRound != null && cur.engine.currentRound > cur.engine.surgeRound
+          ? cur.engine.secondSurgeRound
+          : cur.engine.surgeRound;
       const botBid =
         botPlannedBid ??
         computeBotBid({
           board: cur.engine.board,
           auctionOrder: cur.engine.auctionOrder,
           currentRound: cur.engine.currentRound,
-          surgeRound: cur.engine.surgeRound,
+          surgeRound: effectiveSurgeRound,
           botSlot: 2,
           botEnergy: cur.engine.p2Energy,
           opponentEnergy: cur.engine.p1Energy,
@@ -704,6 +735,7 @@ export const useMatchStore = create<MatchStoreState>((set, get) => ({
       errorMessage: null,
       rematchMatchId: null,
       activeChallenge: null,
+      activeDailyTwist: null,
     });
   },
 }));

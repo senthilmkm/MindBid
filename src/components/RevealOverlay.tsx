@@ -37,14 +37,16 @@ export function RevealOverlay({
 
   const isBigMoment = Boolean(
     result &&
-      (isShadow
-        ? result.winner === 3 ||
-          result.surgeWon ||
-          Math.abs(result.p1Bid - result.p2Bid) <= 3
-        : result.tag === 'BAITED' ||
-          result.tag === 'BY_ONE' ||
-          result.tag === 'CLASH' ||
-          result.tag === 'SURGE')
+      (result.centerBountyWon ||
+        (result.clashPenaltyApplied ?? 0) > 0 ||
+        (isShadow
+          ? result.winner === 3 ||
+            result.surgeWon ||
+            Math.abs(result.p1Bid - result.p2Bid) <= 3
+          : result.tag === 'BAITED' ||
+            result.tag === 'BY_ONE' ||
+            result.tag === 'CLASH' ||
+            result.tag === 'SURGE'))
   );
 
   useEffect(() => {
@@ -84,17 +86,30 @@ export function RevealOverlay({
 
   if (isShadow) {
     if (isTie) {
-      badgeLabel = myBid > 0 ? `✕ CLASH! BOTH BID ${myBid}⚡` : 'EXACT TIE ✕';
+      badgeLabel =
+        myBid > 0
+          ? (result.clashPenaltyApplied ?? 0) > 0
+            ? `💣 CLASH TAX! BOTH -${result.clashPenaltyApplied}⚡`
+            : `✕ CLASH! BOTH BID ${myBid}⚡`
+          : 'EXACT TIE ✕';
       badgeColor = myBid > 0 ? theme.warning : theme.textMuted;
     } else if (result.surgeWon) {
       if (iWon) {
         if (result.mysteryReward === 'bid_refund') {
-          badgeLabel = '❓ MYSTERY: BID REFUNDED!';
+          badgeLabel = '💸 MYSTERY: BID REFUNDED!';
         } else if (result.mysteryReward === 'double_claim') {
-          badgeLabel = '❓ MYSTERY: DOUBLE CLAIM!';
+          badgeLabel = '⚡⚡ MYSTERY: DOUBLE CLAIM!';
+        } else if (result.mysteryReward === 'energy_siphon') {
+          badgeLabel = `🧛 MYSTERY: STOLE ${result.siphonAmount ?? 15}⚡!`;
+        } else if (result.mysteryReward === 'rival_shatter') {
+          badgeLabel = `💥 MYSTERY: SHATTERED ${result.bonusTileCoord ?? ''}!`;
         } else {
           badgeLabel = '❓ MYSTERY: +25⚡ JACKPOT!';
         }
+      } else if (result.mysteryReward === 'energy_siphon') {
+        badgeLabel = `🧛 RIVAL SIPHONED ${result.siphonAmount ?? 15}⚡!`;
+      } else if (result.mysteryReward === 'rival_shatter') {
+        badgeLabel = `💥 RIVAL SHATTERED ${result.bonusTileCoord ?? ''}!`;
       } else {
         badgeLabel = '❓ RIVAL WON MYSTERY!';
       }
@@ -114,13 +129,24 @@ export function RevealOverlay({
     badgeColor = iBaitedThem ? theme.activeBid : theme.danger;
   } else if (result.tag === 'SURGE') {
     if (result.mysteryReward === 'bid_refund') {
-      badgeLabel = iWon ? '❓ MYSTERY: BID REFUNDED!' : '❓ RIVAL GOT BID REFUND!';
+      badgeLabel = iWon ? '💸 MYSTERY: BID REFUNDED!' : '💸 RIVAL GOT BID REFUND!';
     } else if (result.mysteryReward === 'double_claim') {
-      badgeLabel = iWon ? '❓ MYSTERY: DOUBLE CLAIM!' : '❓ RIVAL GOT DOUBLE CLAIM!';
+      badgeLabel = iWon ? '⚡⚡ MYSTERY: DOUBLE CLAIM!' : '⚡⚡ RIVAL GOT DOUBLE CLAIM!';
+    } else if (result.mysteryReward === 'energy_siphon') {
+      badgeLabel = iWon
+        ? `🧛 MYSTERY: STOLE ${result.siphonAmount ?? 15}⚡!`
+        : `🧛 RIVAL SIPHONED ${result.siphonAmount ?? 15}⚡!`;
+    } else if (result.mysteryReward === 'rival_shatter') {
+      badgeLabel = iWon
+        ? `💥 MYSTERY: SHATTERED ${result.bonusTileCoord ?? ''}!`
+        : `💥 RIVAL SHATTERED ${result.bonusTileCoord ?? ''}!`;
     } else {
       badgeLabel = iWon ? '❓ MYSTERY: +25⚡ JACKPOT!' : '❓ RIVAL WON +25⚡ JACKPOT!';
     }
     badgeColor = theme.surge;
+  } else if (result.centerBountyWon) {
+    badgeLabel = iWon ? '🔥 CENTER BOUNTY +15⚡!' : '🔥 RIVAL TOOK CENTER +15⚡!';
+    badgeColor = theme.activeBid;
   } else if (result.tag === 'BY_ONE') {
     badgeLabel = iWon ? '⚡ CLUTCH! WON BY 1!' : '💔 HEARTBREAKER — LOST BY 1!';
     badgeColor = iWon ? theme.success : theme.warning;
@@ -128,8 +154,11 @@ export function RevealOverlay({
     badgeLabel = iWon ? '🎯 CHEAP SNIPE!' : '🎯 RIVAL SNIPED IT!';
     badgeColor = iWon ? theme.p1 : theme.p2;
   } else if (result.tag === 'CLASH') {
-    badgeLabel = `✕ CLASH! BOTH BID ${myBid}⚡`;
-    badgeColor = theme.warning;
+    badgeLabel =
+      (result.clashPenaltyApplied ?? 0) > 0
+        ? `💣 CLASH TAX! BOTH BID ${myBid}⚡ (-${result.clashPenaltyApplied}⚡)`
+        : `✕ CLASH! BOTH BID ${myBid}⚡`;
+    badgeColor = (result.clashPenaltyApplied ?? 0) > 0 ? theme.danger : theme.warning;
   }
 
   const scale = flipAnim.interpolate({
@@ -138,20 +167,28 @@ export function RevealOverlay({
   });
 
   const subNote = isTie
-    ? 'Exact tie — square locked forever'
+    ? (result.clashPenaltyApplied ?? 0) > 0
+      ? `Square locked forever & both lost ${result.clashPenaltyApplied}⚡ extra!`
+      : 'Exact tie — square locked forever'
     : result.surgeWon
-      ? isShadow && !iWon
-        ? result.mysteryReward === 'double_claim' && result.bonusTileCoord
-          ? `Bonus adjacent square ${result.bonusTileCoord} claimed!`
-          : 'Hidden Mystery reward went to rival!'
-        : result.mysteryReward === 'bid_refund'
-          ? 'Winner kept the square & got their full bid back!'
-          : result.mysteryReward === 'double_claim' && result.bonusTileCoord
-            ? `Bonus adjacent square ${result.bonusTileCoord} claimed!`
-            : '+25⚡ Energy added to winner!'
-      : isShadow
-        ? `Round ${result.round} · Square ${result.coord} · Rival bid hidden`
-        : `Round ${result.round} · Square ${result.coord}`;
+      ? result.mysteryReward === 'energy_siphon'
+        ? `Drained ${result.siphonAmount ?? 15}⚡ straight from rival’s tank!`
+        : result.mysteryReward === 'rival_shatter' && result.bonusTileCoord
+          ? `Square ${result.bonusTileCoord} was locked into ✕!`
+          : isShadow && !iWon
+            ? result.mysteryReward === 'double_claim' && result.bonusTileCoord
+              ? `Bonus adjacent square ${result.bonusTileCoord} claimed!`
+              : 'Hidden Mystery reward went to rival!'
+            : result.mysteryReward === 'bid_refund'
+              ? 'Winner kept the square & got their full bid back!'
+              : result.mysteryReward === 'double_claim' && result.bonusTileCoord
+                ? `Bonus adjacent square ${result.bonusTileCoord} claimed!`
+                : '+25⚡ Energy added to winner!'
+      : result.centerBountyWon
+        ? 'Center square C3 awarded +15⚡ bonus Energy!'
+        : isShadow
+          ? `Round ${result.round} · Square ${result.coord} · Rival bid hidden`
+          : `Round ${result.round} · Square ${result.coord}`;
 
   return (
     <Pressable onPress={dismissOnce} style={styles.backdrop}>

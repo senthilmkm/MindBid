@@ -343,7 +343,7 @@ export default function PlayTabScreen() {
                 Outbluff a Rival.{'\n'}Connect 4 to Win.
               </Text>
               <Text style={[styles.arenaSub, { color: theme.textMuted }]}>
-                10s per turn · Counts toward your Rating
+                10s per turn · 5 hidden Mystery twists · Affects Rating
               </Text>
             </View>
             <MiniBoardEmblem theme={theme} size={layout.isCompact ? 76 : 88} />

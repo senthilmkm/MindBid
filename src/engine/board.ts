@@ -1,7 +1,12 @@
 import {
   BOARD_SIZE,
   BiggestBluff,
+  CENTER_BOUNTY_BONUS,
+  CENTER_TILE_INDEX,
+  CLASH_PENALTY_AMOUNT,
   CellOwner,
+  DailyTwist,
+  ENERGY_SIPHON_AMOUNT,
   INNER_CORE_INDICES,
   MatchEngineState,
   MatchPointThreat,
@@ -11,10 +16,11 @@ import {
   RoundResult,
   START_ENERGY,
   SURGE_ENERGY_BONUS,
+  TIGHT_TANK_ENERGY,
   TOTAL_TILES,
   WinReason,
 } from './constants';
-import { mulberry32, seededShuffle } from './prng';
+import { getDailyDateKey, mulberry32, seededShuffle } from './prng';
 import { classifyRoundTag } from './scoring';
 
 /**
@@ -89,10 +95,162 @@ export function indexToCoord(index: number): string {
 }
 
 export function getMysteryRewardForSeed(seed: number): MysteryReward {
-  const mod = Math.abs(Math.floor(seed)) % 3;
+  const mod = Math.abs(Math.floor(seed)) % 5;
   if (mod === 0) return 'energy_jackpot';
   if (mod === 1) return 'bid_refund';
-  return 'double_claim';
+  if (mod === 2) return 'double_claim';
+  if (mod === 3) return 'energy_siphon';
+  return 'rival_shatter';
+}
+
+function getSecondMysteryRewardForSeed(seed: number): MysteryReward {
+  const pool: readonly MysteryReward[] = ['bid_refund', 'double_claim', 'rival_shatter'];
+  return pool[Math.abs(Math.floor(seed)) % pool.length];
+}
+
+/**
+ * Picks the highest-impact rival square to lock into ✕ on a Rival Shatter Mystery:
+ * 1) Any rival square inside an unblocked rival 3-in-a-row threat (breaks their win line!),
+ * 2) Any rival square adjacent to the Mystery Square,
+ * 3) Any owned rival square on the board.
+ */
+export function findBestRivalShatterTile(
+  board: readonly CellOwner[],
+  loserSlot: PlayerSlot,
+  aroundTile: number
+): number | null {
+  for (const line of ALL_WIN_LINES) {
+    let loserCount = 0;
+    let blocked = false;
+    let candidate: number | null = null;
+    for (const idx of line) {
+      const val = board[idx];
+      if (val === loserSlot) {
+        loserCount++;
+        if (candidate === null) candidate = idx;
+      } else if (val !== 0) {
+        blocked = true;
+        break;
+      }
+    }
+    if (!blocked && loserCount === 3 && candidate !== null) {
+      return candidate;
+    }
+  }
+
+  const row = Math.floor(aroundTile / BOARD_SIZE);
+  const col = aroundTile % BOARD_SIZE;
+  const offsets: readonly (readonly [number, number])[] = [
+    [-1, 0],
+    [1, 0],
+    [0, -1],
+    [0, 1],
+    [-1, -1],
+    [-1, 1],
+    [1, -1],
+    [1, 1],
+  ];
+  for (const [dr, dc] of offsets) {
+    const nr = row + dr;
+    const nc = col + dc;
+    if (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE) {
+      const idx = nr * BOARD_SIZE + nc;
+      if (board[idx] === loserSlot) return idx;
+    }
+  }
+
+  for (let i = 0; i < board.length; i++) {
+    if (board[i] === loserSlot) return i;
+  }
+  return null;
+}
+
+const DAILY_TWISTS: Record<number, DailyTwist> = {
+  1: {
+    id: 'shadow',
+    emoji: '🕶️',
+    title: 'Shadow Monday',
+    shortLabel: '🕶️ Shadow Twist',
+    description: 'Rival’s exact Energy & bids stay hidden until Match Over.',
+    startEnergy: START_ENERGY,
+    isShadow: true,
+    doubleMystery: false,
+    clashPenalty: 0,
+    centerBounty: 0,
+  },
+  2: {
+    id: 'tight_tank',
+    emoji: '⚡',
+    title: 'Tight Tank (65⚡)',
+    shortLabel: '⚡ 65⚡ Tight Tank',
+    description: 'Both players start with only 65⚡ Energy — every single bid hurts!',
+    startEnergy: TIGHT_TANK_ENERGY,
+    isShadow: false,
+    doubleMystery: false,
+    clashPenalty: 0,
+    centerBounty: 0,
+  },
+  3: {
+    id: 'double_mystery',
+    emoji: '❓',
+    title: 'Double Mystery',
+    shortLabel: '❓❓ 2 Mysteries',
+    description: 'Two hidden Mystery Squares wait on today’s 5×5 board!',
+    startEnergy: START_ENERGY,
+    isShadow: false,
+    doubleMystery: true,
+    clashPenalty: 0,
+    centerBounty: 0,
+  },
+  4: {
+    id: 'clash_tax',
+    emoji: '💣',
+    title: 'High-Stakes Clash',
+    shortLabel: '💣 Clash -5⚡ Tax',
+    description: 'Exact bid ties lock the square AND burn 5⚡ extra from both players.',
+    startEnergy: START_ENERGY,
+    isShadow: false,
+    doubleMystery: false,
+    clashPenalty: CLASH_PENALTY_AMOUNT,
+    centerBounty: 0,
+  },
+  5: {
+    id: 'center_bounty',
+    emoji: '🔥',
+    title: 'Center Bounty (C3)',
+    shortLabel: '🔥 C3 = +15⚡',
+    description: 'Winning the exact center square C3 grants +15⚡ Energy instantly!',
+    startEnergy: START_ENERGY,
+    isShadow: false,
+    doubleMystery: false,
+    clashPenalty: 0,
+    centerBounty: CENTER_BOUNTY_BONUS,
+  },
+};
+
+const WEEKEND_CLASSIC_TWIST: DailyTwist = {
+  id: 'classic',
+  emoji: '🏆',
+  title: 'Weekend Championship',
+  shortLabel: '🏆 Classic 100⚡',
+  description: 'Pure 100⚡ Classic rules for the weekend global leaderboard.',
+  startEnergy: START_ENERGY,
+  isShadow: false,
+  doubleMystery: false,
+  clashPenalty: 0,
+  centerBounty: 0,
+};
+
+/**
+ * Deterministic UTC day-of-week Daily Twist so every player worldwide gets the exact same twist.
+ */
+export function getDailyTwist(dateKey: string = getDailyDateKey()): DailyTwist {
+  const parts = dateKey.split('-').map(Number);
+  if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) {
+    return WEEKEND_CLASSIC_TWIST;
+  }
+  const weekday = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2])).getUTCDay();
+  return DAILY_TWISTS[weekday] ?? WEEKEND_CLASSIC_TWIST;
 }
 
 export function findAdjacentOpenTile(
@@ -177,17 +335,42 @@ export function generateMatchSetup(seed: number): MatchSetup {
   return { auctionOrder, surgeRound, surgeTileIndex };
 }
 
-export function createInitialMatchState(seed: number): MatchEngineState {
+export interface MatchRuleOptions {
+  startEnergy?: number;
+  doubleMystery?: boolean;
+  clashPenalty?: number;
+  centerBounty?: number;
+}
+
+export function createInitialMatchState(
+  seed: number,
+  options?: MatchRuleOptions
+): MatchEngineState {
   const setup = generateMatchSetup(seed);
+  const startEnergy = options?.startEnergy ?? START_ENERGY;
+  const secondSurgeRound = options?.doubleMystery
+    ? 11 + (Math.abs(Math.floor(seed)) % 7)
+    : null;
+  const secondSurgeTileIndex =
+    secondSurgeRound !== null ? setup.auctionOrder[secondSurgeRound - 1] : null;
+  const secondMysteryReward = options?.doubleMystery
+    ? getSecondMysteryRewardForSeed(seed)
+    : null;
+
   return {
     seed,
     auctionOrder: setup.auctionOrder,
     surgeRound: setup.surgeRound,
     surgeTileIndex: setup.surgeTileIndex,
     mysteryReward: getMysteryRewardForSeed(seed),
+    secondSurgeRound,
+    secondSurgeTileIndex,
+    secondMysteryReward,
+    clashPenalty: options?.clashPenalty ?? 0,
+    centerBounty: options?.centerBounty ?? 0,
     board: createEmptyBoard(),
-    p1Energy: START_ENERGY,
-    p2Energy: START_ENERGY,
+    p1Energy: startEnergy,
+    p2Energy: startEnergy,
     currentRound: 1,
     status: 'active',
     winnerSlot: null,
@@ -270,19 +453,56 @@ export function resolveRound(
   const nextBoard = [...state.board];
   nextBoard[tileIndex] = outcome;
 
-  const isSurgeRound = state.currentRound === state.surgeRound;
-  const surgeWon = isSurgeRound && outcome !== 3;
+  const isPrimarySurge = state.currentRound === state.surgeRound;
+  const isSecondSurge =
+    state.secondSurgeRound != null && state.currentRound === state.secondSurgeRound;
+  const surgeWon = (isPrimarySurge || isSecondSurge) && outcome !== 3;
   let appliedMysteryReward: MysteryReward | null = null;
   let bonusTileCoord: string | null = null;
+  let siphonAmount: number | null = null;
 
   if (surgeWon) {
-    appliedMysteryReward = state.mysteryReward;
-    if (state.mysteryReward === 'energy_jackpot') {
+    const activeReward: MysteryReward = isPrimarySurge
+      ? state.mysteryReward
+      : (state.secondMysteryReward ?? 'bid_refund');
+    appliedMysteryReward = activeReward;
+
+    if (activeReward === 'energy_jackpot') {
       if (outcome === 1) nextP1Energy += SURGE_ENERGY_BONUS;
       else nextP2Energy += SURGE_ENERGY_BONUS;
-    } else if (state.mysteryReward === 'bid_refund') {
+    } else if (activeReward === 'bid_refund') {
       if (outcome === 1) nextP1Energy += p1Bid;
       else nextP2Energy += p2Bid;
+    } else if (activeReward === 'energy_siphon') {
+      const loserEnergy = outcome === 1 ? nextP2Energy : nextP1Energy;
+      const stolen = Math.min(ENERGY_SIPHON_AMOUNT, loserEnergy);
+      if (stolen > 0) {
+        siphonAmount = stolen;
+        if (outcome === 1) {
+          nextP2Energy -= stolen;
+          nextP1Energy += stolen;
+        } else {
+          nextP1Energy -= stolen;
+          nextP2Energy += stolen;
+        }
+      } else {
+        // Fallback if rival is already at 0 Energy: award Energy Jackpot
+        appliedMysteryReward = 'energy_jackpot';
+        if (outcome === 1) nextP1Energy += SURGE_ENERGY_BONUS;
+        else nextP2Energy += SURGE_ENERGY_BONUS;
+      }
+    } else if (activeReward === 'rival_shatter') {
+      const loserSlot: PlayerSlot = outcome === 1 ? 2 : 1;
+      const shatterIdx = findBestRivalShatterTile(nextBoard, loserSlot, tileIndex);
+      if (shatterIdx !== null) {
+        nextBoard[shatterIdx] = 3;
+        bonusTileCoord = indexToCoord(shatterIdx);
+      } else {
+        // Fallback if rival owns 0 squares yet: award Energy Jackpot
+        appliedMysteryReward = 'energy_jackpot';
+        if (outcome === 1) nextP1Energy += SURGE_ENERGY_BONUS;
+        else nextP2Energy += SURGE_ENERGY_BONUS;
+      }
     } else {
       const bonusIdx = findAdjacentOpenTile(nextBoard, tileIndex);
       if (bonusIdx !== null) {
@@ -295,6 +515,24 @@ export function resolveRound(
         else nextP2Energy += SURGE_ENERGY_BONUS;
       }
     }
+  }
+
+  // Daily Twist: High-Stakes Clash (-5 Energy extra on exact non-zero bid ties)
+  let clashPenaltyApplied = 0;
+  const clashPenalty = state.clashPenalty ?? 0;
+  if (outcome === 3 && p1Bid > 0 && clashPenalty > 0) {
+    nextP1Energy = Math.max(0, nextP1Energy - clashPenalty);
+    nextP2Energy = Math.max(0, nextP2Energy - clashPenalty);
+    clashPenaltyApplied = clashPenalty;
+  }
+
+  // Daily Twist: Center Bounty (winning C3 awards +15 Energy instantly)
+  let centerBountyWon = false;
+  const centerBounty = state.centerBounty ?? 0;
+  if (outcome !== 3 && tileIndex === CENTER_TILE_INDEX && centerBounty > 0) {
+    centerBountyWon = true;
+    if (outcome === 1) nextP1Energy += centerBounty;
+    else nextP2Energy += centerBounty;
   }
 
   const tag = classifyRoundTag(p1Bid, p2Bid, outcome, surgeWon);
@@ -337,6 +575,9 @@ export function resolveRound(
     surgeWon,
     mysteryReward: appliedMysteryReward,
     bonusTileCoord,
+    siphonAmount,
+    ...(centerBountyWon ? { centerBountyWon: true } : {}),
+    ...(clashPenaltyApplied > 0 ? { clashPenaltyApplied } : {}),
     baitVictim,
   };
 

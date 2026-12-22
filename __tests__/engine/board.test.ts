@@ -1,16 +1,22 @@
 import {
   ALL_WIN_LINES,
+  CENTER_BOUNTY_BONUS,
+  CENTER_TILE_INDEX,
+  CLASH_PENALTY_AMOUNT,
   CellOwner,
   clampBid,
   countTiles,
   createEmptyBoard,
   createInitialMatchState,
   createRandomSeed,
+  ENERGY_SIPHON_AMOUNT,
   findAdjacentOpenTile,
+  findBestRivalShatterTile,
   findFourInARow,
   generateMatchSetup,
   getDailyDateKey,
   getDailySeed,
+  getDailyTwist,
   getMatchPointThreat,
   getMysteryRewardForSeed,
   getNextOpenTileIndex,
@@ -18,6 +24,7 @@ import {
   resolveRound,
   START_ENERGY,
   SURGE_ENERGY_BONUS,
+  TIGHT_TANK_ENERGY,
   TOTAL_TILES,
 } from '../../src/engine';
 
@@ -103,11 +110,13 @@ describe('MindBid Engine — Board & Rules Regression (100% Coverage)', () => {
     expect(r2.lastRoundResult?.tag).toBe('CLASH');
   });
 
-  test('Mystery Square awards energy_jackpot (+25), bid_refund, and double_claim (with surrounded fallback & round skip)', () => {
-    // 1. energy_jackpot (seed % 3 === 0 -> 12345 % 3 === 0)
+  test('Mystery Square awards all 5 rewards (jackpot, bid_refund, double_claim, energy_siphon, rival_shatter) with clean fallbacks', () => {
+    // 1. All 5 deterministic rewards (seed % 5)
     expect(getMysteryRewardForSeed(12345)).toBe('energy_jackpot');
     expect(getMysteryRewardForSeed(12346)).toBe('bid_refund');
     expect(getMysteryRewardForSeed(12347)).toBe('double_claim');
+    expect(getMysteryRewardForSeed(12348)).toBe('energy_siphon');
+    expect(getMysteryRewardForSeed(12349)).toBe('rival_shatter');
 
     let state = createInitialMatchState(12345);
     while (state.currentRound < state.surgeRound) {
@@ -148,7 +157,75 @@ describe('MindBid Engine — Board & Rules Regression (100% Coverage)', () => {
     expect(p2Refund.p2Energy).toBe(preP2);
     expect(p2Refund.lastRoundResult?.mysteryReward).toBe('bid_refund');
 
-    // 3. double_claim claims an adjacent open tile and skips it if next round points to it
+    // 3. energy_siphon (steals up to 15 from rival for P1 & P2, with 0-energy fallback to jackpot)
+    const siphonState = {
+      ...state,
+      mysteryReward: 'energy_siphon' as const,
+    };
+    const p1Siphon = resolveRound(siphonState, 10, 5);
+    expect(p1Siphon.p1Energy).toBe(preP1 - 10 + ENERGY_SIPHON_AMOUNT);
+    expect(p1Siphon.p2Energy).toBe(preP2 - 5 - ENERGY_SIPHON_AMOUNT);
+    expect(p1Siphon.lastRoundResult?.mysteryReward).toBe('energy_siphon');
+    expect(p1Siphon.lastRoundResult?.siphonAmount).toBe(ENERGY_SIPHON_AMOUNT);
+
+    const p2Siphon = resolveRound(siphonState, 5, 10);
+    expect(p2Siphon.p2Energy).toBe(preP2 - 10 + ENERGY_SIPHON_AMOUNT);
+    expect(p2Siphon.p1Energy).toBe(preP1 - 5 - ENERGY_SIPHON_AMOUNT);
+    expect(p2Siphon.lastRoundResult?.mysteryReward).toBe('energy_siphon');
+
+    // Fallback when loser has 0 Energy left after round -> energy_jackpot (+25) for P1 & P2
+    const p1SiphonFb = resolveRound({ ...siphonState, p2Energy: 5 }, 10, 5);
+    expect(p1SiphonFb.lastRoundResult?.mysteryReward).toBe('energy_jackpot');
+    expect(p1SiphonFb.p1Energy).toBe(preP1 - 10 + SURGE_ENERGY_BONUS);
+
+    const p2SiphonFb = resolveRound({ ...siphonState, p1Energy: 5 }, 5, 10);
+    expect(p2SiphonFb.lastRoundResult?.mysteryReward).toBe('energy_jackpot');
+    expect(p2SiphonFb.p2Energy).toBe(preP2 - 10 + SURGE_ENERGY_BONUS);
+
+    // 4. rival_shatter: Priority 1 (unblocked 3-in-a-row), Priority 2 (adjacent), Priority 3 (any), & fallback
+    const threeThreatBoard = createEmptyBoard();
+    threeThreatBoard[0] = 2;
+    threeThreatBoard[1] = 2;
+    threeThreatBoard[2] = 2; // unblocked 3-in-a-row
+    threeThreatBoard[17] = 2; // adjacent to 12
+    expect(findBestRivalShatterTile(threeThreatBoard, 2, 12)).toBe(0);
+
+    // Blocked 3-in-a-row skipped -> picks adjacent tile 7
+    const blockedLineBoard = createEmptyBoard();
+    blockedLineBoard[0] = 2;
+    blockedLineBoard[1] = 2;
+    blockedLineBoard[2] = 2;
+    blockedLineBoard[3] = 1; // blocks line [0,1,2,3]
+    blockedLineBoard[7] = 2; // adjacent north of 12
+    expect(findBestRivalShatterTile(blockedLineBoard, 2, 12)).toBe(7);
+
+    // No 3-in-a-row, no adjacent -> picks first rival square on board (24)
+    const farOnlyBoard = createEmptyBoard();
+    farOnlyBoard[24] = 2;
+    expect(findBestRivalShatterTile(farOnlyBoard, 2, 0)).toBe(24);
+    expect(findBestRivalShatterTile(createEmptyBoard(), 2, 12)).toBeNull();
+
+    // Resolve rival_shatter (P1 & P2 success + fallback when rival has 0 tiles)
+    const shatterBase = {
+      ...createInitialMatchState(12349),
+      currentRound: 1,
+      surgeRound: 1,
+      auctionOrder: [12, ...createInitialMatchState(12349).auctionOrder.filter((x) => x !== 12)],
+    };
+    const p1Shatter = resolveRound({ ...shatterBase, board: farOnlyBoard }, 10, 4);
+    expect(p1Shatter.board[24]).toBe(3); // locked into ✕!
+    expect(p1Shatter.lastRoundResult?.mysteryReward).toBe('rival_shatter');
+    expect(p1Shatter.lastRoundResult?.bonusTileCoord).toBe('E5');
+
+    const p1ShatterFb = resolveRound(shatterBase, 10, 4);
+    expect(p1ShatterFb.lastRoundResult?.mysteryReward).toBe('energy_jackpot');
+    expect(p1ShatterFb.p1Energy).toBe(START_ENERGY - 10 + SURGE_ENERGY_BONUS);
+
+    const p2ShatterFb = resolveRound(shatterBase, 4, 10);
+    expect(p2ShatterFb.lastRoundResult?.mysteryReward).toBe('energy_jackpot');
+    expect(p2ShatterFb.p2Energy).toBe(START_ENERGY - 10 + SURGE_ENERGY_BONUS);
+
+    // 5. double_claim claims an adjacent open tile and skips it if next round points to it
     const dcBase = createInitialMatchState(12347);
     const dcState = {
       ...dcBase,
@@ -163,7 +240,7 @@ describe('MindBid Engine — Board & Rules Regression (100% Coverage)', () => {
     expect(dcRes.lastRoundResult?.bonusTileCoord).toBe('C2');
     expect(dcRes.currentRound).toBe(3); // skipped round 2 because tile 7 is already claimed!
 
-    // 4. double_claim surrounded fallback -> falls back to energy_jackpot (+25) for P1 & P2
+    // 6. double_claim surrounded fallback -> falls back to energy_jackpot (+25) for P1 & P2
     const fullBoard: CellOwner[] = createEmptyBoard().map(() => 3);
     fullBoard[12] = 0;
     expect(findAdjacentOpenTile(fullBoard, 12)).toBeNull();
@@ -178,6 +255,74 @@ describe('MindBid Engine — Board & Rules Regression (100% Coverage)', () => {
     const fbP2 = resolveRound(surrounded, 4, 10);
     expect(fbP2.lastRoundResult?.mysteryReward).toBe('energy_jackpot');
     expect(fbP2.p2Energy).toBe(START_ENERGY - 10 + SURGE_ENERGY_BONUS);
+  });
+
+  test('Daily Twists map every UTC weekday and apply Tight Tank, Double Mystery, Clash Tax, and Center Bounty', () => {
+    expect(getDailyTwist('2026-12-21').id).toBe('shadow'); // Mon
+    expect(getDailyTwist('2026-12-22').id).toBe('tight_tank'); // Tue
+    expect(getDailyTwist('2026-12-23').id).toBe('double_mystery'); // Wed
+    expect(getDailyTwist('2026-12-24').id).toBe('clash_tax'); // Thu
+    expect(getDailyTwist('2026-12-25').id).toBe('center_bounty'); // Fri
+    expect(getDailyTwist('2026-12-26').id).toBe('classic'); // Sat
+    expect(getDailyTwist('2026-12-27').id).toBe('classic'); // Sun
+    expect(getDailyTwist('bad-date').id).toBe('classic');
+    expect(getDailyTwist().id).toBeTruthy();
+
+    // Tight Tank (65 Energy start)
+    const tight = createInitialMatchState(404, { startEnergy: TIGHT_TANK_ENERGY });
+    expect(tight.p1Energy).toBe(65);
+    expect(tight.p2Energy).toBe(65);
+
+    // Double Mystery (secondSurgeRound in 11..17 + resolves 2nd Mystery Square cleanly)
+    const dbl = createInitialMatchState(405, { doubleMystery: true });
+    expect(dbl.secondSurgeRound).toBeGreaterThanOrEqual(11);
+    expect(dbl.secondSurgeRound).toBeLessThanOrEqual(17);
+    expect(dbl.secondSurgeTileIndex).toBe(dbl.auctionOrder[dbl.secondSurgeRound! - 1]);
+    const atSecond = resolveRound(
+      { ...dbl, currentRound: dbl.secondSurgeRound!, secondMysteryReward: null },
+      12,
+      4
+    );
+    expect(atSecond.lastRoundResult?.surgeWon).toBe(true);
+    expect(atSecond.lastRoundResult?.mysteryReward).toBe('bid_refund');
+
+    // High-Stakes Clash (-5 extra Energy on non-zero ties, NOT on 0 vs 0)
+    const clashState = createInitialMatchState(406, { clashPenalty: CLASH_PENALTY_AMOUNT });
+    const clashZero = resolveRound(clashState, 0, 0);
+    expect(clashZero.p1Energy).toBe(100);
+    expect(clashZero.lastRoundResult?.clashPenaltyApplied).toBeUndefined();
+
+    const clashHit = resolveRound(clashState, 10, 10);
+    expect(clashHit.p1Energy).toBe(100 - 10 - CLASH_PENALTY_AMOUNT);
+    expect(clashHit.p2Energy).toBe(100 - 10 - CLASH_PENALTY_AMOUNT);
+    expect(clashHit.lastRoundResult?.clashPenaltyApplied).toBe(CLASH_PENALTY_AMOUNT);
+
+    // Center Bounty (winning C3 grants +15 Energy for P1 and P2)
+    const baseCenter = createInitialMatchState(407, { centerBounty: CENTER_BOUNTY_BONUS });
+    const riggedCenter = {
+      ...baseCenter,
+      surgeRound: 10,
+      auctionOrder: [
+        CENTER_TILE_INDEX,
+        ...baseCenter.auctionOrder.filter((x) => x !== CENTER_TILE_INDEX),
+      ],
+    };
+    const p1Center = resolveRound(riggedCenter, 10, 5);
+    expect(p1Center.p1Energy).toBe(100 - 10 + CENTER_BOUNTY_BONUS);
+    expect(p1Center.lastRoundResult?.centerBountyWon).toBe(true);
+
+    const p2Center = resolveRound(riggedCenter, 5, 10);
+    expect(p2Center.p2Energy).toBe(100 - 10 + CENTER_BOUNTY_BONUS);
+    expect(p2Center.lastRoundResult?.centerBountyWon).toBe(true);
+
+    // Backward-compatible legacy state without optional twist fields resolves cleanly
+    const legacy = resolveRound(
+      { ...baseCenter, clashPenalty: undefined, centerBounty: undefined },
+      10,
+      10
+    );
+    expect(legacy.p1Energy).toBe(90);
+    expect(legacy.lastRoundResult?.clashPenaltyApplied).toBeUndefined();
   });
 
   test('getMatchPointThreat detects mine, opponent, both, and null threats cleanly', () => {

@@ -16,6 +16,7 @@ import {
   getActiveDailyStreak,
   getDailyDateKey,
   getDailySeed,
+  getDailyTwist,
 } from '../../src/engine';
 import {
   DailyLeaderboardEntry,
@@ -39,6 +40,7 @@ export default function DailyTabScreen() {
 
   const todayKey = getDailyDateKey();
   const todaySeed = getDailySeed(todayKey);
+  const todayTwist = getDailyTwist(todayKey);
   const completedToday = dailyCompletedKey === todayKey;
   const activeDailyStreak = getActiveDailyStreak(
     { current: dailyStreak, best: bestDailyStreak, lastDateKey: lastDailyStreakDate },
@@ -77,6 +79,7 @@ export default function DailyTabScreen() {
       opponentName: 'Daily Master',
       personality: 'shark',
       seed: todaySeed,
+      dailyTwist: todayTwist,
     });
     router.push('/match/daily');
   };
@@ -168,8 +171,35 @@ export default function DailyTabScreen() {
             </View>
           </View>
           <Text style={[styles.heroSub, { color: theme.textMuted }]}>
-            Same 5×5 board and ❓ Mystery square worldwide. Win with the most Energy left to claim #1.
+            Same 5×5 board worldwide. Win with the most Energy left to claim #1.
           </Text>
+
+          <View
+            style={[
+              styles.twistBanner,
+              {
+                backgroundColor: theme.bg,
+                borderColor:
+                  todayTwist.id === 'classic' ? theme.border : theme.surge,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.twistEyebrow,
+                {
+                  color:
+                    todayTwist.id === 'classic' ? theme.activeBid : theme.surge,
+                },
+              ]}
+            >
+              TODAY’S TWIST · {todayTwist.emoji} {todayTwist.title.toUpperCase()}
+            </Text>
+            <Text style={[styles.twistDesc, { color: theme.text }]}>
+              {todayTwist.description}
+            </Text>
+          </View>
+
           <View style={styles.metaPills}>
             <View style={[styles.metaPill, { backgroundColor: theme.bg, borderColor: theme.border }]}>
               <Text style={[styles.metaPillText, { color: theme.textMuted }]}>No Timer</Text>
@@ -328,6 +358,15 @@ const styles = StyleSheet.create({
   dateBadge: { fontSize: 11, fontWeight: '900', letterSpacing: 0.8 },
   heroTitle: { fontSize: 20, fontWeight: '900' },
   heroSub: { fontSize: 13, lineHeight: 19 },
+  twistBanner: {
+    borderRadius: 12,
+    borderWidth: 1.5,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    gap: 3,
+  },
+  twistEyebrow: { fontSize: 11, fontWeight: '900', letterSpacing: 0.6 },
+  twistDesc: { fontSize: 12.5, fontWeight: '600', lineHeight: 17 },
   metaPills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   metaPill: {
     paddingHorizontal: 9,

@@ -41,7 +41,7 @@ jest.mock('../../src/services/supabase', () => ({
   sendMatchReaction: (...args: unknown[]) => mockSendMatchReaction(...args),
 }));
 
-import { createInitialMatchState } from '../../src/engine';
+import { createInitialMatchState, getDailyTwist } from '../../src/engine';
 import { MatchRow } from '../../src/services/supabase';
 import { useMatchStore } from '../../src/store/useMatchStore';
 
@@ -837,5 +837,45 @@ describe('MindBid Match Store — Local & Online Multiplayer Regression (100% Co
     });
     useMatchStore.getState().tickTimer();
     expect(useMatchStore.getState().secondsLeft).toBe(10);
+
+    // Daily Twists: Shadow Monday enables isShadow; Double Mystery uses secondSurgeRound after first surge passes
+    useMatchStore.getState().startLocalMatch({
+      mode: 'daily',
+      myName: 'Me',
+      personality: 'shark',
+      seed: 7070,
+      dailyTwist: getDailyTwist('2026-12-21'), // Shadow Monday
+    });
+    expect(useMatchStore.getState().isShadow).toBe(true);
+    expect(useMatchStore.getState().activeDailyTwist?.id).toBe('shadow');
+
+    useMatchStore.getState().startLocalMatch({
+      mode: 'daily',
+      myName: 'Me',
+      personality: 'shark',
+      seed: 7071,
+      dailyTwist: getDailyTwist('2026-12-23'), // Double Mystery Wednesday
+    });
+    const dblEng = useMatchStore.getState().engine;
+    expect(dblEng.secondSurgeRound).not.toBeNull();
+    // Advance past primary surgeRound so both scheduleBotThink and lockMyBid target secondSurgeRound
+    useMatchStore.setState({
+      engine: { ...dblEng, currentRound: dblEng.surgeRound + 1 },
+      opponentLocked: false,
+      myLocked: false,
+    });
+    jest.advanceTimersByTime(4000); // scheduleBotThink fires with effectiveSurgeRound = secondSurgeRound
+    await useMatchStore.getState().lockMyBid();
+    jest.advanceTimersByTime(500);
+    // And lock immediately before bot thinks (fallback computeBotBid with secondSurgeRound)
+    const afterEng = useMatchStore.getState().engine;
+    useMatchStore.setState({
+      engine: { ...afterEng, currentRound: afterEng.surgeRound + 2 },
+      opponentLocked: false,
+      myLocked: false,
+    });
+    await useMatchStore.getState().lockMyBid();
+    jest.advanceTimersByTime(500);
+    useMatchStore.getState().cleanup();
   });
 });

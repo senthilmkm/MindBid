@@ -35,6 +35,10 @@ describe('MindBid Backend — Supabase SQL Schema & Anti-Cheat Integrity Regress
     path.join(root, 'supabase', 'migrations', '010_friend_room_limit.sql'),
     'utf8'
   );
+  const mysteriesSql = fs.readFileSync(
+    path.join(root, 'supabase', 'migrations', '011_expanded_mysteries.sql'),
+    'utf8'
+  );
   const webhookSrc = fs.readFileSync(
     path.join(root, 'supabase', 'functions', 'revenuecat-webhook', 'index.ts'),
     'utf8'
@@ -142,5 +146,13 @@ describe('MindBid Backend — Supabase SQL Schema & Anti-Cheat Integrity Regress
     expect(friendLimitSql).toContain("interval '24 hours'");
     expect(friendLimitSql).toContain('v_open_count >= 5');
     expect(friendLimitSql).toContain('grant execute on function public.create_friend_room(text, boolean) to authenticated;');
+  });
+
+  test('Migration 011 expands live online Mystery Squares to 5 rewards (including energy_siphon and rival_shatter)', () => {
+    expect(mysteriesSql).toContain('create or replace function public.find_rival_shatter_tile');
+    expect(mysteriesSql).toContain('abs(p_match.seed) % 5');
+    expect(mysteriesSql).toContain("'energy_siphon'");
+    expect(mysteriesSql).toContain("'rival_shatter'");
+    expect(mysteriesSql).toContain("'siphonAmount'");
   });
 });

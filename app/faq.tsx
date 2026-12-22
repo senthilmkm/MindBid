@@ -121,7 +121,7 @@ const FAQ_ITEMS: readonly FaqItem[] = [
     icon: 'help-circle-outline',
     question: 'What is inside the glowing ? Mystery square?',
     answer:
-      'One square per match is a hidden ? Mystery square. Whoever wins it opens one of 3 surprises: +25⚡ Energy Jackpot, Full Bid Refund (you keep the square and get your whole bid back), or Double Claim (claims an adjacent open square automatically—which can even trigger an instant 4-in-a-row!).',
+      'Every match hides a glowing ? Mystery square with 1 of 5 thrilling surprises for whoever wins it: ⚡ +25⚡ Energy Jackpot, 💸 Full Bid Refund (keep the square for free!), ⚡⚡ Double Claim (grabs an adjacent open square automatically), 🧛 Energy Siphon (steals up to 15⚡ straight from your rival’s tank!), or 💥 Rival Shatter (locks one of your rival’s squares into ✕, smashing their 3-in-a-row threat!).',
   },
   {
     id: 'matchpoint',
@@ -168,9 +168,9 @@ const FAQ_ITEMS: readonly FaqItem[] = [
   {
     id: 'daily',
     icon: 'trophy-outline',
-    question: 'How do Daily Duel & Daily Streaks work?',
+    question: 'How do Daily Duel, Daily Twists & Streaks work?',
     answer:
-      'Every day at midnight UTC, every player worldwide gets the exact same 5×5 board order and Mystery Square against the Daily Master. Your 1st completed game of the day posts to today’s global leaderboard (ranked by Win, then most Energy left) and builds your 🔥 Daily Streak on consecutive days. You can replay anytime for practice.',
+      'Every day at midnight UTC, every player worldwide gets the exact same 5×5 board and a fresh Daily Twist (Shadow Monday, 65⚡ Tight Tank Tuesday, Double Mystery Wednesday, High-Stakes Clash Thursday, Center Bounty Friday, and Classic Weekend Championship). Your 1st game of the day posts to today’s global leaderboard and builds your 🔥 Daily Streak on consecutive days. You can replay anytime for practice.',
   },
   {
     id: 'ranks',

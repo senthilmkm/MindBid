@@ -9,7 +9,14 @@ import {
 } from 'react-native';
 
 const USE_NATIVE_DRIVER = Platform.OS !== 'web';
-import { BOARD_SIZE, CellOwner, indexToCoord, MatchPointThreat, PlayerSlot } from '../engine';
+import {
+  BOARD_SIZE,
+  CENTER_TILE_INDEX,
+  CellOwner,
+  indexToCoord,
+  MatchPointThreat,
+  PlayerSlot,
+} from '../engine';
 import { AppTheme } from '../theme/themes';
 import { useBoardLayout } from './useResponsiveLayout';
 
@@ -20,6 +27,9 @@ interface BoardGridProps {
   nextTileIndex: number | null;
   surgeTileIndex: number;
   surgeConsumed: boolean;
+  secondSurgeTileIndex?: number | null;
+  secondSurgeConsumed?: boolean;
+  centerBountyActive?: boolean;
   winLine: number[] | null;
   lastClaimedIndex: number | null;
   inspectedTileIndex?: number | null;
@@ -38,6 +48,9 @@ export function BoardGrid({
   nextTileIndex,
   surgeTileIndex,
   surgeConsumed,
+  secondSurgeTileIndex = null,
+  secondSurgeConsumed = true,
+  centerBountyActive = false,
   winLine,
   lastClaimedIndex,
   inspectedTileIndex = null,
@@ -114,7 +127,15 @@ export function BoardGrid({
             const isTie = owner === 3;
             const isActive = owner === 0 && activeTileIndex === idx;
             const isNext = owner === 0 && nextTileIndex === idx;
-            const isSurge = !surgeConsumed && owner === 0 && surgeTileIndex === idx;
+            const isPrimarySurge = !surgeConsumed && owner === 0 && surgeTileIndex === idx;
+            const isSecondSurge =
+              !secondSurgeConsumed &&
+              secondSurgeTileIndex !== null &&
+              owner === 0 &&
+              secondSurgeTileIndex === idx;
+            const isSurge = isPrimarySurge || isSecondSurge;
+            const isCenterBounty =
+              centerBountyActive && owner === 0 && idx === CENTER_TILE_INDEX;
             const isWinCell = winLine?.includes(idx) ?? false;
             const isJustClaimed = lastClaimedIndex === idx;
             const isInspected = inspectedTileIndex === idx;
@@ -268,7 +289,15 @@ export function BoardGrid({
                     ?
                   </Text>
                 )}
-                {owner === 0 && !isActive && !isNext && !isSurge && (
+                {owner === 0 && !isActive && !isNext && !isSurge && isCenterBounty && (
+                  <Text
+                    maxFontSizeMultiplier={1.05}
+                    style={[styles.surgeSub, { fontSize: subLabelSize, color: theme.activeBid }]}
+                  >
+                    +15⚡
+                  </Text>
+                )}
+                {owner === 0 && !isActive && !isNext && !isSurge && !isCenterBounty && (
                   <Text
                     maxFontSizeMultiplier={1.05}
                     style={[styles.coordLabel, { fontSize: subLabelSize, color: theme.textMuted }]}
