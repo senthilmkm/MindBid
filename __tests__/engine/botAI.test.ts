@@ -55,12 +55,29 @@ describe('MindBid Engine — Upgraded Bot AI, Counterplay & Strength Benchmarks'
     expect(forkScore).toBeGreaterThan(singleScore + 25);
   });
 
-  test('analyzeOpponentTendency classifies balanced, sniper, and heavy players from history', () => {
+  test('analyzeOpponentTendency classifies balanced, hoarder, sniper, and heavy players from history', () => {
     expect(analyzeOpponentTendency(undefined, 1)).toEqual({ style: 'balanced', avgBid: 0 });
+    expect(analyzeOpponentTendency([makeRound(1, 0, 5)], 1)).toEqual({
+      style: 'balanced',
+      avgBid: 0,
+    });
     expect(analyzeOpponentTendency([makeRound(1, 2, 5), makeRound(2, 3, 5)], 1)).toEqual({
       style: 'balanced',
       avgBid: 0,
     });
+    // 2 consecutive 0-bids immediately trigger hoarder detection
+    expect(analyzeOpponentTendency([makeRound(2, 0, 6), makeRound(1, 0, 5)], 1)).toEqual({
+      style: 'hoarder',
+      avgBid: 0,
+    });
+
+    const hoarderHistory = [
+      makeRound(4, 0, 2),
+      makeRound(3, 0, 1),
+      makeRound(2, 10, 2),
+      makeRound(1, 0, 5),
+    ];
+    expect(analyzeOpponentTendency(hoarderHistory, 1).style).toBe('hoarder');
 
     const sniperHistory = [
       makeRound(4, 2, 8),
@@ -730,5 +747,155 @@ describe('MindBid Engine — Upgraded Bot AI, Counterplay & Strength Benchmarks'
     }
 
     expect(sharkWins).toBeGreaterThan(heavyWins * 2);
+  });
+
+  test('anti-hoarder punish mode, 4-in-a-row counter-bait, and 60-game regression vs 0-Energy hoarder', () => {
+    const s = createInitialMatchState(909);
+    const hoarderHistory = [makeRound(2, 0, 5), makeRound(1, 0, 6)];
+
+    // 1. On normal tiles vs a 0-Energy hoarder, Shark steals squares for just 1-2 Energy
+    const cheapSteal = computeBotBid({
+      board: createEmptyBoard(),
+      auctionOrder: s.auctionOrder,
+      currentRound: 3,
+      surgeRound: 10,
+      botSlot: 2,
+      botEnergy: 85,
+      opponentEnergy: 100,
+      personality: 'shark',
+      history: hoarderHistory,
+      rng: () => 0.1,
+    });
+    expect(cheapSteal).toBe(2);
+
+    const oneSteal = computeBotBid({
+      board: createEmptyBoard(),
+      auctionOrder: s.auctionOrder,
+      currentRound: 3,
+      surgeRound: 10,
+      botSlot: 2,
+      botEnergy: 85,
+      opponentEnergy: 100,
+      personality: 'shark',
+      history: hoarderHistory,
+      rng: () => 0.8,
+    });
+    expect(oneSteal).toBe(1);
+
+    // 2. On 3-in-a-row builder tile vs hoarder -> crisp 2-3 Energy
+    const threeBuilder = createEmptyBoard();
+    threeBuilder[0] = 2;
+    threeBuilder[1] = 2;
+    const threeSteal = computeBotBid({
+      board: threeBuilder,
+      auctionOrder: [2, ...s.auctionOrder.filter((x) => x !== 2)],
+      currentRound: 1,
+      surgeRound: 10,
+      botSlot: 2,
+      botEnergy: 85,
+      opponentEnergy: 100,
+      personality: 'shark',
+      history: hoarderHistory,
+      rng: () => 0.5,
+    });
+    expect(threeSteal).toBeGreaterThanOrEqual(2);
+    expect(threeSteal).toBeLessThanOrEqual(3);
+
+    // 3. On Mystery Square vs hoarder -> crisp 3-5 Energy
+    const surgeSteal = computeBotBid({
+      board: createEmptyBoard(),
+      auctionOrder: s.auctionOrder,
+      currentRound: 4,
+      surgeRound: 4,
+      botSlot: 2,
+      botEnergy: 85,
+      opponentEnergy: 100,
+      personality: 'shark',
+      history: hoarderHistory,
+      rng: () => 0.5,
+    });
+    expect(surgeSteal).toBeGreaterThanOrEqual(3);
+    expect(surgeSteal).toBeLessThanOrEqual(5);
+
+    // 4. On 4-in-a-row match point vs a hoarder with more Energy while leading the board:
+    //    Shark sets a 0-Energy trap (70%) or cheap 25% probe (30%) instead of burning its tank
+    const winBoard = createEmptyBoard();
+    winBoard[0] = 2;
+    winBoard[1] = 2;
+    winBoard[2] = 2;
+    const orderWith3First = [3, ...s.auctionOrder.filter((x) => x !== 3)];
+
+    expect(
+      computeBotBid({
+        board: winBoard,
+        auctionOrder: orderWith3First,
+        currentRound: 1,
+        surgeRound: 10,
+        botSlot: 2,
+        botEnergy: 80,
+        opponentEnergy: 100,
+        personality: 'shark',
+        history: hoarderHistory,
+        rng: () => 0.2,
+      })
+    ).toBe(0);
+
+    const probeBid = computeBotBid({
+      board: winBoard,
+      auctionOrder: orderWith3First,
+      currentRound: 1,
+      surgeRound: 10,
+      botSlot: 2,
+      botEnergy: 80,
+      opponentEnergy: 100,
+      personality: 'shark',
+      history: hoarderHistory,
+      rng: () => 0.9,
+    });
+    expect(probeBid).toBe(20);
+
+    // 5. Full 60-game regression: Shark crushes "0-Energy Hoard + Block 4-in-a-Row" exploit
+    let sharkWins = 0;
+    let hoarderWins = 0;
+    for (let i = 0; i < 60; i++) {
+      const seed = 88000 + i * 31;
+      const rng = mulberry32(seed + 19);
+      let state = createInitialMatchState(seed);
+
+      let safety = 0;
+      while (state.status === 'active' && safety < 30) {
+        const ti = state.auctionOrder[state.currentRound - 1];
+        const mv = evaluateTileValue(state.board, ti, 1);
+        const ov = evaluateTileValue(state.board, ti, 2);
+        const hoarderBid =
+          state.p2Energy <= 0
+            ? Math.min(state.p1Energy, 1)
+            : mv >= 100 || ov >= 100
+              ? Math.min(state.p1Energy, state.p2Energy + 1)
+              : 0;
+
+        const sharkBid = computeBotBid({
+          board: state.board,
+          auctionOrder: state.auctionOrder,
+          currentRound: state.currentRound,
+          surgeRound: state.surgeRound,
+          botSlot: 2,
+          botEnergy: state.p2Energy,
+          opponentEnergy: state.p1Energy,
+          personality: 'shark',
+          history: state.history,
+          rng,
+        });
+
+        state = resolveRound(state, hoarderBid, sharkBid);
+        safety++;
+      }
+
+      if (state.winnerSlot === 2) sharkWins++;
+      else if (state.winnerSlot === 1) hoarderWins++;
+    }
+
+    expect(sharkWins).toBeGreaterThanOrEqual(55);
+    expect(hoarderWins).toBeLessThanOrEqual(5);
   });
 });

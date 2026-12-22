@@ -66,7 +66,7 @@ export function evaluateTileValue(
   return Math.min(89, score);
 }
 
-export type OpponentStyle = 'balanced' | 'sniper' | 'heavy';
+export type OpponentStyle = 'balanced' | 'sniper' | 'heavy' | 'hoarder';
 
 export interface OpponentTendency {
   style: OpponentStyle;
@@ -75,30 +75,40 @@ export interface OpponentTendency {
 
 /**
  * Zero-cheat habit reader: inspects only already-resolved recent rounds
- * to detect cheap-snipe spam (1-4 Energy) or heavy overbidding (16+ Energy).
+ * to detect 0-Energy hoarders, cheap-snipe spam (1-4 Energy), or heavy overbidding (16+ Energy).
  */
 export function analyzeOpponentTendency(
   history: readonly RoundResult[] | undefined,
   oppSlot: PlayerSlot
 ): OpponentTendency {
-  if (!history || history.length < 3) {
+  if (!history || history.length < 2) {
     return { style: 'balanced', avgBid: 0 };
   }
 
   const recent = history.slice(0, 6);
   let total = 0;
+  let zeros = 0;
   let snipes = 0;
   let heavies = 0;
 
   for (const r of recent) {
     const bid = oppSlot === 1 ? r.p1Bid : r.p2Bid;
     total += bid;
-    if (bid >= 1 && bid <= 4) snipes++;
-    if (bid >= 16) heavies++;
+    if (bid === 0) zeros++;
+    else if (bid <= 4) snipes++;
+    else if (bid >= 16) heavies++;
+  }
+
+  // Catch 0-Energy hoarding immediately after 2 consecutive 0-bids
+  if (recent.length === 2) {
+    return zeros === 2
+      ? { style: 'hoarder', avgBid: 0 }
+      : { style: 'balanced', avgBid: 0 };
   }
 
   const avgBid = total / recent.length;
   const threshold = Math.ceil(recent.length * 0.5);
+  if (zeros >= threshold) return { style: 'hoarder', avgBid };
   if (snipes >= threshold) return { style: 'sniper', avgBid };
   if (heavies >= threshold) return { style: 'heavy', avgBid };
   return { style: 'balanced', avgBid };
@@ -206,11 +216,23 @@ export function computeBotBid(input: BotBidInput): number {
         : Math.max(2.5, openTilesLeft * 0.45);
   const paceBudget = botEnergy / paceDivisor;
   const maxUsefulBid = Math.min(botEnergy, opponentEnergy + 1);
+  const tendency = analyzeOpponentTendency(history, oppSlot);
 
   // 1. Instant Win or Must-Block 4-in-a-Row!
   if (myVal >= 100) {
     if (personality !== 'steady' && botEnergy > opponentEnergy) {
       return clampBid(opponentEnergy + 1, botEnergy);
+    }
+    // Anti-hoarder counter-bait: when a 0-Energy hoarder has more Energy and MUST block our
+    // 4-in-a-row while we already control the board, punish them with a 0-Energy trap (or cheap
+    // probe) instead of burning our entire tank into their guaranteed block!
+    if (
+      personality !== 'steady' &&
+      tendency.style === 'hoarder' &&
+      oppVal < 100 &&
+      countTiles(board, botSlot) >= countTiles(board, oppSlot) + 2
+    ) {
+      return rng() < 0.7 ? 0 : clampBid(Math.max(2, Math.round(botEnergy * 0.25)), botEnergy);
     }
     const desired =
       personality === 'shark'
@@ -281,10 +303,9 @@ export function computeBotBid(input: BotBidInput): number {
     }
   }
 
-  // 3. 3-tile upcoming lookahead, Mystery Square valuation, and player tendency read
+  // 3. 3-tile upcoming lookahead and Mystery Square valuation
   const { upcomingMaxVal, upcomingHasMatchPoint, nextIsSurge } =
     getUpcomingThreatSummary(board, auctionOrder, currentRound, surgeRound, botSlot, oppSlot);
-  const tendency = analyzeOpponentTendency(history, oppSlot);
 
   const surgeBoost = isSurge ? SURGE_ENERGY_BONUS * 0.85 : 0;
   const importance = Math.max(myVal, oppVal * 0.96) + surgeBoost;
@@ -302,6 +323,18 @@ export function computeBotBid(input: BotBidInput): number {
       rawBid = Math.min(rawBid, SURGE_ENERGY_BONUS + 4);
     }
     return clampBid(Math.max(1, Math.min(maxUsefulBid, Math.round(rawBid))), botEnergy);
+  }
+
+  // Anti-hoarder punish mode: when rival repeatedly passes with 0 Energy, claim open
+  // squares for just 1-2 Energy (3-5 on Mystery/3-in-a-row) to take over the board while
+  // preserving almost our entire Energy tank!
+  if (tendency.style === 'hoarder') {
+    const punishBid = isSurge
+      ? 3 + Math.floor(rng() * 3) // 3-5
+      : myVal >= 32 || oppVal >= 32
+        ? 2 + Math.floor(rng() * 2) // 2-3
+        : 1 + (rng() < 0.35 ? 1 : 0); // 1-2
+    return clampBid(Math.min(maxUsefulBid, punishBid), botEnergy);
   }
 
   // 4. All-Pay Auction Economic Decision Engine (`bluffer` & `shark`)
