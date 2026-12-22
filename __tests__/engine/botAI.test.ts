@@ -897,5 +897,51 @@ describe('MindBid Engine — Upgraded Bot AI, Counterplay & Strength Benchmarks'
 
     expect(sharkWins).toBeGreaterThanOrEqual(55);
     expect(hoarderWins).toBeLessThanOrEqual(5);
+
+    // 6. Full 60-game regression: Shark also crushes "Constant 1-Energy + Block 4-in-a-Row" exploit
+    let sharkVsOneWins = 0;
+    let oneSpamWins = 0;
+    for (let i = 0; i < 60; i++) {
+      const seed = 91000 + i * 37;
+      const rng = mulberry32(seed + 23);
+      let state = createInitialMatchState(seed);
+
+      let safety = 0;
+      while (state.status === 'active' && safety < 30) {
+        const ti = state.auctionOrder[state.currentRound - 1];
+        const mv = evaluateTileValue(state.board, ti, 1);
+        const ov = evaluateTileValue(state.board, ti, 2);
+        const oneSpamBid =
+          state.p2Energy <= 0
+            ? Math.min(state.p1Energy, 1)
+            : mv >= 100
+              ? Math.min(state.p1Energy, state.p2Energy + 1)
+              : ov >= 100
+                ? Math.min(state.p1Energy, state.p2Energy)
+                : Math.min(state.p1Energy, 1);
+
+        const sharkBid = computeBotBid({
+          board: state.board,
+          auctionOrder: state.auctionOrder,
+          currentRound: state.currentRound,
+          surgeRound: state.surgeRound,
+          botSlot: 2,
+          botEnergy: state.p2Energy,
+          opponentEnergy: state.p1Energy,
+          personality: 'shark',
+          history: state.history,
+          rng,
+        });
+
+        state = resolveRound(state, oneSpamBid, sharkBid);
+        safety++;
+      }
+
+      if (state.winnerSlot === 2) sharkVsOneWins++;
+      else if (state.winnerSlot === 1) oneSpamWins++;
+    }
+
+    expect(sharkVsOneWins).toBeGreaterThanOrEqual(52);
+    expect(oneSpamWins).toBeLessThanOrEqual(8);
   });
 });

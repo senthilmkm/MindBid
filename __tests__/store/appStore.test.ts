@@ -638,5 +638,17 @@ describe('MindBid App Store Regression (100% Coverage)', () => {
     resolveDaily(true);
     await syncP;
     expect(useAppStore.getState().dailyCompletedKey).toBeNull();
+
+    // 5. markDailyCompleted(dateKey, false) locks today's official attempt without advancing Daily Streak
+    useAppStore.setState({
+      dailyCompletedKey: null,
+      dailyStreak: 2,
+      bestDailyStreak: 2,
+      lastDailyStreakDate: '2026-12-21',
+    });
+    await useAppStore.getState().markDailyCompleted('2026-12-22', false);
+    expect(useAppStore.getState().dailyCompletedKey).toBe('2026-12-22');
+    expect(useAppStore.getState().dailyStreak).toBe(2);
+    expect(useAppStore.getState().lastDailyStreakDate).toBe('2026-12-21');
   });
 });

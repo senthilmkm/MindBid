@@ -98,7 +98,7 @@ interface AppStoreState {
   setTheme: (themeId: ThemeId) => Promise<void>;
   toggleSound: () => Promise<void>;
   updateUsername: (username: string) => Promise<void>;
-  markDailyCompleted: (dateKey: string) => Promise<void>;
+  markDailyCompleted: (dateKey: string, advanceStreak?: boolean) => Promise<void>;
   syncDailyCompletion: () => Promise<void>;
   refreshActiveMatches: () => Promise<void>;
   refreshMatchHistory: () => Promise<void>;
@@ -345,7 +345,12 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
     set({ profile: updatedLocal });
   },
 
-  markDailyCompleted: async (dateKey: string) => {
+  markDailyCompleted: async (dateKey: string, advanceStreak = true) => {
+    if (!advanceStreak) {
+      await AsyncStorage.setItem(STORAGE_KEYS.DAILY_DONE_KEY, dateKey);
+      set({ dailyCompletedKey: dateKey });
+      return;
+    }
     const prev = get();
     const nextStreak = computeDailyStreak(
       {

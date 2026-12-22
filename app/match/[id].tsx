@@ -59,6 +59,7 @@ export default function MatchArenaScreen() {
   const recordBotMatchStats = useAppStore((s) => s.recordBotMatchStats);
   const refreshProfile = useAppStore((s) => s.refreshProfile);
   const addMatchHistory = useAppStore((s) => s.addMatchHistory);
+  const dailyCompletedKey = useAppStore((s) => s.dailyCompletedKey);
   const markDailyCompleted = useAppStore((s) => s.markDailyCompleted);
 
   const matchId = useMatchStore((s) => s.matchId);
@@ -414,41 +415,123 @@ export default function MatchArenaScreen() {
     router.replace('/');
   };
 
+  const commitAbandonPenaltyIfNeeded = () => {
+    const finishKey = `${matchId}-${engine.seed}`;
+    if (recordedFinishRef.current === finishKey) return;
+
+    // Ranked AI forfeit guard: prevents rage-quitting losing games to protect Rating & Win Streak
+    if (
+      mode === 'ranked_bot' &&
+      engine.status === 'active' &&
+      (engine.history.length >= 1 || myLocked)
+    ) {
+      recordedFinishRef.current = finishKey;
+      void addMatchHistory({
+        id: `${mode}-${engine.seed}-${Date.now()}`,
+        dateKey: getLocalDateKey(),
+        playedAt: new Date().toISOString(),
+        mode,
+        opponentName,
+        outcome: 'loss',
+        myTiles,
+        oppTiles,
+        myEnergyLeft: myEnergy,
+        roundsPlayed: Math.max(1, engine.history.length || engine.currentRound),
+        winReason: 'forfeit',
+        biggestBaitEnergy: 0,
+      });
+      void recordBotMatchStats({
+        won: false,
+        draw: false,
+        opponentElo,
+        bestBait: 0,
+        ranked: true,
+      });
+      return;
+    }
+
+    // Daily Duel peek-and-restart guard: locks today's 1st official leaderboard attempt once Round 1 resolves
+    const todayKey = getDailyDateKey();
+    if (
+      mode === 'daily' &&
+      engine.status === 'active' &&
+      engine.history.length >= 1 &&
+      dailyCompletedKey !== todayKey
+    ) {
+      recordedFinishRef.current = finishKey;
+      void markDailyCompleted(todayKey, false);
+      if (isOnlineAuthenticated) {
+        void submitDailyRun({
+          dayKey: todayKey,
+          won: false,
+          tilesOwned: myTiles,
+          energyLeft: 0,
+          roundsPlayed: Math.max(1, engine.history.length),
+        });
+      }
+    }
+  };
+
   const handleExit = () => {
     if (navLockRef.current || sharingRef.current) return;
+    const isRankedBotPenalty =
+      mode === 'ranked_bot' &&
+      engine.status === 'active' &&
+      (engine.history.length >= 1 || myLocked);
+    const isDailyOfficialPeek =
+      mode === 'daily' &&
+      engine.status === 'active' &&
+      engine.history.length >= 1 &&
+      dailyCompletedKey !== getDailyDateKey();
     const isLiveInProgress =
       engine.status === 'active' &&
       !waitingForFriend &&
       (mode === 'ranked' || mode === 'ranked_bot' || mode === 'friend_live');
 
-    if (isLiveInProgress) {
+    if (isLiveInProgress || isDailyOfficialPeek) {
+      const title = isRankedBotPenalty
+        ? 'Forfeit Ranked Match?'
+        : isDailyOfficialPeek
+          ? 'Leave Today’s Daily Duel?'
+          : 'Leave Active Match?';
+      const body = isRankedBotPenalty
+        ? 'Leaving now counts as a forfeit loss and affects your Rating and Win Streak.'
+        : isDailyOfficialPeek
+          ? 'Leaving mid-game uses today’s 1st official leaderboard attempt. You can still replay for practice.'
+          : 'If you leave now, remaining rounds may time out.';
+      const confirmLabel = isRankedBotPenalty
+        ? 'Forfeit & Leave'
+        : isDailyOfficialPeek
+          ? 'Leave Duel'
+          : 'Leave Match';
+
       if (Platform.OS === 'web') {
         const leave =
           typeof globalThis !== 'undefined' && 'confirm' in globalThis
             ? (globalThis as unknown as { confirm: (m: string) => boolean }).confirm(
-                'Leave Active Match? If you leave now, remaining rounds may time out.'
+                `${title} ${body}`
               )
             : true;
-        if (leave) navigateHomeSafe();
+        if (leave) {
+          commitAbandonPenaltyIfNeeded();
+          navigateHomeSafe();
+        }
         return;
       }
-      Alert.alert(
-        'Leave Active Match?',
-        'If you leave now, remaining rounds may time out.',
-        [
-          { text: 'Stay', style: 'cancel' },
-          {
-            text: 'Leave Match',
-            style: 'destructive',
-            onPress: () => {
-              cancelDeferredNavRef.current?.();
-              cancelDeferredNavRef.current = runAfterModalDismiss(() => {
-                if (mountedRef.current) navigateHomeSafe();
-              });
-            },
+      Alert.alert(title, body, [
+        { text: 'Stay', style: 'cancel' },
+        {
+          text: confirmLabel,
+          style: 'destructive',
+          onPress: () => {
+            commitAbandonPenaltyIfNeeded();
+            cancelDeferredNavRef.current?.();
+            cancelDeferredNavRef.current = runAfterModalDismiss(() => {
+              if (mountedRef.current) navigateHomeSafe();
+            });
           },
-        ]
-      );
+        },
+      ]);
       return;
     }
     navigateHomeSafe();

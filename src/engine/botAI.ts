@@ -223,12 +223,12 @@ export function computeBotBid(input: BotBidInput): number {
     if (personality !== 'steady' && botEnergy > opponentEnergy) {
       return clampBid(opponentEnergy + 1, botEnergy);
     }
-    // Anti-hoarder counter-bait: when a 0-Energy hoarder has more Energy and MUST block our
-    // 4-in-a-row while we already control the board, punish them with a 0-Energy trap (or cheap
-    // probe) instead of burning our entire tank into their guaranteed block!
+    // Anti-hoarder & anti-sniper counter-bait: when a passive rival has more Energy and MUST
+    // block our 4-in-a-row while we already control the board, punish them with a 0-Energy trap
+    // (or cheap probe) instead of burning our entire tank into their guaranteed block!
     if (
       personality !== 'steady' &&
-      tendency.style === 'hoarder' &&
+      (tendency.style === 'hoarder' || tendency.style === 'sniper') &&
       oppVal < 100 &&
       countTiles(board, botSlot) >= countTiles(board, oppSlot) + 2
     ) {
@@ -345,7 +345,7 @@ export function computeBotBid(input: BotBidInput): number {
 
   const baseOpp =
     tendency.style === 'sniper'
-      ? Math.min(oppPace * 1.15, Math.max(2, tendency.avgBid))
+      ? Math.min(oppPace * 1.15, Math.max(1, tendency.avgBid))
       : tendency.style === 'heavy'
         ? Math.min(opponentEnergy, Math.max(oppPace, tendency.avgBid * 0.9))
         : tendency.avgBid > 0
