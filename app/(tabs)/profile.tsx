@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import Constants from 'expo-constants';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -760,7 +761,7 @@ export default function ProfileTabScreen() {
           </Pressable>
 
           <Text style={[styles.versionFooter, { color: theme.textMuted }]}>
-            MindBid v1.0.0
+            MindBid v{Constants.expoConfig?.version ?? '1.1.0'}
           </Text>
         </ScrollView>
       </KeyboardAvoidingView>

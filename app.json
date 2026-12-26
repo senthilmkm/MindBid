@@ -2,7 +2,7 @@
   "expo": {
     "name": "MindBid",
     "slug": "mindbid",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "scheme": "mindbid",
     "icon": "./assets/icon.png",
