@@ -789,142 +789,147 @@ export const MatchArena: React.FC<MatchArenaProps> = ({
         </div>
       )}
 
-      {/* Player HUD */}
-      <div className="hud-grid">
-        <div className="hud-card me">
-          <div className="hud-name">
-            <span>● {profile.username} (You)</span>
-            <span className="hud-tiles">{myTiles} sq</span>
-          </div>
-          <div className="hud-energy" style={{ color: 'var(--p1)' }} data-testid="my-energy">
-            <span>{myEnergy}⚡</span>
-          </div>
-          <div className="progress-track">
-            <div
-              className="progress-fill"
-              style={{ width: `${Math.min(100, myEnergy)}%`, background: 'var(--p1)' }}
-            />
-          </div>
+      {/* Responsive Arena Body: single column on mobile, side-by-side on laptop/desktop */}
+      <div className="arena-body">
+        <div className="arena-board-col">
+          {/* Match Point / Danger Alert */}
+          {!isFinished && !isWaitingForFriend && threat && (
+            <div className={`threat-banner ${threat}`} data-testid="threat-banner">
+              {threat === 'both'
+                ? `🔥 DOUBLE MATCH POINT on ${activeCoord}! Whoever wins claims 4-in-a-row!`
+                : threat === 'mine'
+                  ? `🏆 MATCH POINT! Win ${activeCoord} to connect 4-in-a-row!`
+                  : `⚠️ DANGER! Block ${activeCoord} or rival wins 4-in-a-row!`}
+            </div>
+          )}
+
+          {/* 5x5 Board Grid */}
+          <BoardGrid
+            board={engineState.board}
+            mySlot={mySlot}
+            activeTileIndex={activeTileIndex}
+            nextTileIndex={nextTileIndex}
+            surgeTileIndex={engineState.surgeTileIndex}
+            secondSurgeTileIndex={engineState.secondSurgeTileIndex}
+            centerBounty={engineState.centerBounty}
+            winLine={engineState.winLine}
+            shake={shake}
+            reviewMode={reviewMode}
+            selectedReviewTile={selectedReviewTile}
+            onSelectReviewTile={setSelectedReviewTile}
+          />
         </div>
 
-        <div className="hud-card rival">
-          <div className="hud-name">
-            <span>▲ {opponentLabel}</span>
-            <span className="hud-tiles">{oppTiles} sq</span>
-          </div>
-          <div className="hud-energy" style={{ color: 'var(--p2)' }} data-testid="rival-energy">
-            {isShadow && !isFinished ? (
-              <div className="row-wrap" style={{ gap: 8 }}>
-                <span style={{ fontSize: 16 }}>{shadowGauge.label}</span>
-                <span className="shadow-bars" aria-label={`Rival energy ${shadowGauge.label}`}>
-                  {[1, 2, 3].map((b) => (
-                    <span
-                      key={b}
-                      className={`shadow-bar ${
-                        b <= shadowGauge.bars ? `lit-${shadowGauge.level}` : ''
-                      }`}
-                    />
-                  ))}
-                </span>
+        <div className="arena-side-col">
+          {/* Player HUD */}
+          <div className="hud-grid">
+            <div className="hud-card me">
+              <div className="hud-name">
+                <span>● {profile.username} (You)</span>
+                <span className="hud-tiles">{myTiles} sq</span>
               </div>
-            ) : (
-              <span>{oppEnergy}⚡</span>
-            )}
+              <div className="hud-energy" style={{ color: 'var(--p1)' }} data-testid="my-energy">
+                <span>{myEnergy}⚡</span>
+              </div>
+              <div className="progress-track">
+                <div
+                  className="progress-fill"
+                  style={{ width: `${Math.min(100, myEnergy)}%`, background: 'var(--p1)' }}
+                />
+              </div>
+            </div>
+
+            <div className="hud-card rival">
+              <div className="hud-name">
+                <span>▲ {opponentLabel}</span>
+                <span className="hud-tiles">{oppTiles} sq</span>
+              </div>
+              <div className="hud-energy" style={{ color: 'var(--p2)' }} data-testid="rival-energy">
+                {isShadow && !isFinished ? (
+                  <div className="row-wrap" style={{ gap: 8 }}>
+                    <span style={{ fontSize: 16 }}>{shadowGauge.label}</span>
+                    <span className="shadow-bars" aria-label={`Rival energy ${shadowGauge.label}`}>
+                      {[1, 2, 3].map((b) => (
+                        <span
+                          key={b}
+                          className={`shadow-bar ${
+                            b <= shadowGauge.bars ? `lit-${shadowGauge.level}` : ''
+                          }`}
+                        />
+                      ))}
+                    </span>
+                  </div>
+                ) : (
+                  <span>{oppEnergy}⚡</span>
+                )}
+              </div>
+              <div className="progress-track">
+                <div
+                  className="progress-fill"
+                  style={{
+                    width:
+                      isShadow && !isFinished
+                        ? `${Math.round((shadowGauge.bars / 3) * 100)}%`
+                        : `${Math.min(100, oppEnergy)}%`,
+                    background: 'var(--p2)',
+                  }}
+                />
+              </div>
+            </div>
           </div>
-          <div className="progress-track">
-            <div
-              className="progress-fill"
-              style={{
-                width:
-                  isShadow && !isFinished
-                    ? `${Math.round((shadowGauge.bars / 3) * 100)}%`
-                    : `${Math.min(100, oppEnergy)}%`,
-                background: 'var(--p2)',
-              }}
+
+          {/* Incoming Reaction Bubble */}
+          {incomingReaction && (
+            <div className="pill pill-amber" style={{ alignSelf: 'center' }}>
+              💬 {opponentLabel}: “{incomingReaction}”
+            </div>
+          )}
+
+          {/* Round Reveal Banner */}
+          {revealResult && (
+            <RevealBanner result={revealResult} mySlot={mySlot} isShadow={isShadow} />
+          )}
+
+          {/* Quick Reactions in Online Matches */}
+          {isOnline && !isWaitingForFriend && !isFinished && (
+            <div className="reaction-row" aria-label="Quick Reactions">
+              {QUICK_REACTIONS.map((r) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  className="reaction-chip"
+                  onClick={() => {
+                    playWebSound('tap', soundEnabled);
+                    void sendMatchReaction(channelRef.current, profile.id, r.id as QuickReactionId);
+                    showToast(`Sent: ${r.label}`);
+                  }}
+                >
+                  {r.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Active Bid Controls */}
+          {!isFinished && !isWaitingForFriend && (
+            <BidControls
+              maxEnergy={myEnergy}
+              bid={bid}
+              coord={activeCoord}
+              disabled={submitting || myLockedOnline}
+              waitingLabel={
+                myLockedOnline
+                  ? '⏳ Bid Locked — Waiting for Rival…'
+                  : submitting
+                    ? 'Locking Bid…'
+                    : null
+              }
+              showAutoPass={launch.kind === 'local' && myEnergy === 0 && oppEnergy > 0}
+              onChangeBid={(v) => setBid(v)}
+              onLockBid={() => void handleLockBid()}
+              onAutoPassRest={handleAutoPassRest}
             />
-          </div>
-        </div>
-      </div>
-
-      {/* Incoming Reaction Bubble */}
-      {incomingReaction && (
-        <div className="pill pill-amber" style={{ alignSelf: 'center' }}>
-          💬 {opponentLabel}: “{incomingReaction}”
-        </div>
-      )}
-
-      {/* Match Point / Danger Alert */}
-      {!isFinished && !isWaitingForFriend && threat && (
-        <div className={`threat-banner ${threat}`} data-testid="threat-banner">
-          {threat === 'both'
-            ? `🔥 DOUBLE MATCH POINT on ${activeCoord}! Whoever wins claims 4-in-a-row!`
-            : threat === 'mine'
-              ? `🏆 MATCH POINT! Win ${activeCoord} to connect 4-in-a-row!`
-              : `⚠️ DANGER! Block ${activeCoord} or rival wins 4-in-a-row!`}
-        </div>
-      )}
-
-      {/* Round Reveal Banner */}
-      {revealResult && (
-        <RevealBanner result={revealResult} mySlot={mySlot} isShadow={isShadow} />
-      )}
-
-      {/* 5x5 Board Grid */}
-      <BoardGrid
-        board={engineState.board}
-        mySlot={mySlot}
-        activeTileIndex={activeTileIndex}
-        nextTileIndex={nextTileIndex}
-        surgeTileIndex={engineState.surgeTileIndex}
-        secondSurgeTileIndex={engineState.secondSurgeTileIndex}
-        centerBounty={engineState.centerBounty}
-        winLine={engineState.winLine}
-        shake={shake}
-        reviewMode={reviewMode}
-        selectedReviewTile={selectedReviewTile}
-        onSelectReviewTile={setSelectedReviewTile}
-      />
-
-      {/* Quick Reactions in Online Matches */}
-      {isOnline && !isWaitingForFriend && !isFinished && (
-        <div className="reaction-row" aria-label="Quick Reactions">
-          {QUICK_REACTIONS.map((r) => (
-            <button
-              key={r.id}
-              type="button"
-              className="reaction-chip"
-              onClick={() => {
-                playWebSound('tap', soundEnabled);
-                void sendMatchReaction(channelRef.current, profile.id, r.id as QuickReactionId);
-                showToast(`Sent: ${r.label}`);
-              }}
-            >
-              {r.label}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* Active Bid Controls */}
-      {!isFinished && !isWaitingForFriend && (
-        <BidControls
-          maxEnergy={myEnergy}
-          bid={bid}
-          coord={activeCoord}
-          disabled={submitting || myLockedOnline}
-          waitingLabel={
-            myLockedOnline
-              ? '⏳ Bid Locked — Waiting for Rival…'
-              : submitting
-                ? 'Locking Bid…'
-                : null
-          }
-          showAutoPass={launch.kind === 'local' && myEnergy === 0 && oppEnergy > 0}
-          onChangeBid={(v) => setBid(v)}
-          onLockBid={() => void handleLockBid()}
-          onAutoPassRest={handleAutoPassRest}
-        />
-      )}
+          )}
 
       {/* Post-Match Board Review Inspector */}
       {isFinished && reviewMode && (
@@ -1091,6 +1096,8 @@ export const MatchArena: React.FC<MatchArenaProps> = ({
           </div>
         </div>
       )}
+        </div>
+      </div>
     </div>
   );
 };

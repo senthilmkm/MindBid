@@ -228,7 +228,7 @@ export const App: React.FC = () => {
       </header>
 
       {/* Main Content */}
-      <main className="main-content">
+      <main className={`main-content ${activeLaunch ? 'in-arena' : ''}`}>
         {activeLaunch ? (
           <MatchArena
             key={

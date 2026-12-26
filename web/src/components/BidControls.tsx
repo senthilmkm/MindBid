@@ -168,6 +168,7 @@ export const BidControls: React.FC<BidControlsProps> = ({
               : `⚡ Lock Bid: ${safeBid}⚡ on ${coord}`}
         </button>
       )}
+      <div className="kbd-hint">Keyboard: ← / → adjust bid · Enter to lock</div>
     </div>
   );
 };

@@ -108,14 +108,7 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({
           )}
         </form>
 
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(4, 1fr)',
-            gap: 8,
-            marginTop: 16,
-          }}
-        >
+        <div className="stats-grid">
           <div className="list-row" style={{ flexDirection: 'column', alignItems: 'center', padding: 10 }}>
             <strong style={{ fontSize: 18 }}>{profile.wins}-{profile.losses}</strong>
             <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Ranked W–L</span>

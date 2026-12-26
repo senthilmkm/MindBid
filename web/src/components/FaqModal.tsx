@@ -96,14 +96,7 @@ export const FaqModal: React.FC<FaqModalProps> = ({ onClose }) => {
                       {item.a}
                     </p>
                     {item.id === 'goal' && (
-                      <div
-                        style={{
-                          display: 'grid',
-                          gridTemplateColumns: 'repeat(4, 1fr)',
-                          gap: 8,
-                          marginTop: 10,
-                        }}
-                      >
+                      <div className="faq-pattern-grid">
                         {WIN_PATTERNS.map((pat) => (
                           <div
                             key={pat.title}
