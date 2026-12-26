@@ -10,7 +10,8 @@
   "exclude": [
     "node_modules",
     "supabase/functions",
-    "scripts"
+    "scripts",
+    "web"
   ],
   "include": [
     "**/*.ts",

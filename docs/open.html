@@ -176,7 +176,8 @@
       <div id="codeVal" class="code-val"></div>
     </div>
 
-    <a id="openBtn" class="btn btn-primary" href="mindbid://">⚡ Open in MindBid</a>
+    <a id="webBtn" class="btn btn-primary" href="play/">🌐 Play Instantly in Browser (No Download)</a>
+    <a id="openBtn" class="btn btn-store" href="mindbid://">⚡ Open in MindBid iOS App</a>
     <a
       id="storeBtn"
       class="btn btn-store"
@@ -208,14 +209,17 @@
       var codeBox = document.getElementById('codeBox');
       var codeLabel = document.getElementById('codeLabel');
       var codeVal = document.getElementById('codeVal');
+      var webBtn = document.getElementById('webBtn');
       var openBtn = document.getElementById('openBtn');
       var copyBtn = document.getElementById('copyBtn');
 
       var deepLink = 'mindbid://';
+      var webPlayLink = 'play/';
       var copyValue = '';
 
       if (rawRoom.length === 4) {
         deepLink = 'mindbid://join/' + encodeURIComponent(rawRoom);
+        webPlayLink = 'play/?room=' + encodeURIComponent(rawRoom) + (isShadowParam ? '&shadow=1' : '');
         copyValue = rawRoom;
         if (isShadowParam) {
           badge.textContent = '🕶️ Shadow Room Invite';
@@ -237,6 +241,7 @@
         var challenger = parts[5] || 'Your friend';
         var targetEnergy = parseInt(parts[3], 36);
         deepLink = 'mindbid://challenge/' + encodeURIComponent(rawDare);
+        webPlayLink = 'play/?dare=' + encodeURIComponent(rawDare);
         copyValue = rawDare;
         badge.textContent = isShadowDare ? '🕶️ Shadow Board Dare' : '🔥 Board Dare Challenge';
         badge.className = isShadowDare ? 'pill shadow' : 'pill dare';
@@ -252,6 +257,7 @@
       }
 
       openBtn.href = deepLink;
+      if (webBtn) webBtn.href = webPlayLink;
 
       if (copyValue) {
         copyBtn.addEventListener('click', function () {
